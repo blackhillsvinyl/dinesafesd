@@ -17,6 +17,16 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Compliance } from './portal-parsing.js';
+
+export type { Compliance };
+
+/** Food vs non-food, decided once from a report PDF (see report-classifier.ts). */
+export interface Classification {
+  kind: 'food' | 'non-food';
+  /** The report's title line, kept so a wrong call can be audited. */
+  title: string;
+}
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR =
@@ -45,6 +55,10 @@ export const SEVERITY_RULES = 2;
  * docs/dinesafe-update-plan.md, "Severity mapping verification".
  */
 export function publishedSeverity(source: string, code: string, severity: string): Severity {
+  // No Wyoming source marks a violation as critical or priority, and some
+  // Wyoming codes are bare item numbers, so the SD item-number rule below
+  // must not apply to them.
+  if (source.startsWith('wy_')) return 'unclassified';
   const official = source === 'sf_sweeps' || /^\d{1,2}$/.test(code.trim());
   if (!official) return 'unclassified';
   return severity === 'critical' ? 'critical' : 'minor';
@@ -67,6 +81,9 @@ export interface StoredInspection {
   // (SD DOH "Past Inspections" expander gives a count but no details/score).
   violation_count: number | null;
   violations: StoredViolation[];
+  // The agency's own In/Out result, where it publishes one (Wyoming state
+  // portal). Absent for sources that publish a score instead.
+  compliance?: Compliance | null;
 }
 
 export type GeoPrecision = 'rooftop' | 'address' | 'street' | 'city';
@@ -111,6 +128,9 @@ export interface IndexRestaurant {
   source: string;
   latest_score: number | null;
   latest_inspection_date: string | null;
+  // Compliance result of the most recent inspection; absent when the source
+  // publishes none.
+  latest_compliance?: Compliance | null;
   average_score: number | null;
   inspection_count: number;
   has_critical_violations: boolean;
@@ -307,6 +327,7 @@ class Store {
       inspection_type?: string | null;
       comments?: string;
       violationCount?: number | null;
+      compliance?: Compliance | null;
     }
   ): InspectionRef {
     const detail = this.loadDetail(restaurantId);
@@ -335,6 +356,9 @@ class Store {
         inspection.violation_count = fields.violationCount;
       }
     }
+    // Only ever set, never cleared: a pass that carries no result must not
+    // erase one already read.
+    if (fields.compliance) inspection.compliance = fields.compliance;
 
     this.dirty.add(restaurantId);
     return { restaurantId, date: fields.date };
@@ -403,6 +427,25 @@ class Store {
   private uspsCache: Record<string, unknown> | null = null;
   private uspsCacheDirty = false;
 
+  private classifications: Record<string, Classification> | null = null;
+  private classificationsDirty = false;
+
+  private loadClassifications(): Record<string, Classification> {
+    if (!this.classifications) {
+      this.classifications = this.readJson<Record<string, Classification>>('classification-cache.json') ?? {};
+    }
+    return this.classifications;
+  }
+
+  getClassification(id: string): Classification | undefined {
+    return this.loadClassifications()[id];
+  }
+
+  setClassification(id: string, classification: Classification): void {
+    this.loadClassifications()[id] = classification;
+    this.classificationsDirty = true;
+  }
+
   getCachedUsps<T>(key: string): T | null | undefined {
     if (!this.uspsCache) {
       this.uspsCache = this.readJson<Record<string, unknown>>('usps-cache.json') ?? {};
@@ -470,6 +513,8 @@ class Store {
       const scored = detail.inspections.filter((i) => i.score !== null);
 
       detail.latest_inspection_date = latest?.date ?? null;
+      if (latest?.compliance) detail.latest_compliance = latest.compliance;
+      else delete detail.latest_compliance;
       detail.latest_score = scored[0]?.score ?? null; // most recent scored
       detail.inspection_count = detail.inspections.length;
       detail.average_score = scored.length
@@ -539,6 +584,10 @@ class Store {
     if (this.uspsCacheDirty) {
       this.writeJson('usps-cache.json', this.uspsCache);
       this.uspsCacheDirty = false;
+    }
+    if (this.classificationsDirty) {
+      this.writeJson('classification-cache.json', this.classifications);
+      this.classificationsDirty = false;
     }
 
     this.dirty.clear();
