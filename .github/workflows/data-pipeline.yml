@@ -22,6 +22,14 @@ on:
           - backfill-scores
           - zips
           - reindex
+      state:
+        description: 'State to update'
+        required: true
+        default: 'sd'
+        type: choice
+        options:
+          - sd
+          - wy
       counties:
         description: 'Comma-separated county names (modes: counties, backfill-scores) — empty backfill-scores runs statewide'
         required: false
@@ -63,13 +71,15 @@ jobs:
 
       - name: Determine mode
         id: mode
+        env:
+          STATE_INPUT: ${{ github.event.inputs.state }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "mode=${{ github.event.inputs.mode }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "0 8 1 * *" ]; then
-            echo "mode=full" >> "$GITHUB_OUTPUT"
+            echo "state=${STATE_INPUT:-sd}" >> "$GITHUB_OUTPUT"
           else
             echo "mode=daily" >> "$GITHUB_OUTPUT"
+            echo "state=sd" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run data pipeline
@@ -81,36 +91,40 @@ jobs:
           # Free-text input must reach the shell via env, not ${{ }} expansion,
           # so a crafted value can't inject commands into this script.
           COUNTIES: ${{ github.event.inputs.counties }}
+          STATE: ${{ steps.mode.outputs.state }}
         run: |
           case "${{ steps.mode.outputs.mode }}" in
             full)
-              # Full statewide backfill + full SWEEPS detail refresh. Runs both
-              # sources independently and always persists partial progress.
-              npm run sync:daily -- --full
+              # Full statewide history (and, for SD, a full SWEEPS detail
+              # refresh). Sources run independently and always persist
+              # partial progress.
+              npm run sync:daily -- --full "--state=$STATE"
               ;;
             counties)
-              npm run sync:counties -- "$COUNTIES"
+              npm run sync:counties -- "--state=$STATE" "$COUNTIES"
               ;;
             backfill-scores)
+              if [ "$STATE" != "sd" ]; then echo "backfill-scores is South Dakota only"; exit 1; fi
               # Downloads/parses report PDFs for stored inspections missing a
               # score (Past Inspections rows carry no score in the grid).
               npm run backfill:scores -- "$COUNTIES"
               ;;
             zips)
+              if [ "$STATE" != "sd" ]; then echo "zips is South Dakota only"; exit 1; fi
               # List-page-only pass attaching the portal's ZIPs to existing
               # records (no per-establishment requests)
               npm run harvest:zips
               ;;
             reindex)
-              # No scraping: recompute derived fields (and normalize stored
-              # severities) for every restaurant from the existing files.
+              # No source requests: recompute derived fields (and normalize
+              # stored severities) for every restaurant from the existing files.
               npm run reindex
               ;;
             test)
-              npm run sync:test
+              npm run sync:test -- "--state=$STATE"
               ;;
             *)
-              npm run sync:daily
+              npm run sync:daily -- "--state=$STATE"
               ;;
           esac
         working-directory: services/data-pipeline
@@ -128,7 +142,7 @@ jobs:
             echo "No data changes to publish"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
-            git commit -m "data: scheduled update (${{ steps.mode.outputs.mode }})"
+            git commit -m "data: scheduled update (${{ steps.mode.outputs.state }} ${{ steps.mode.outputs.mode }})"
             if ! git pull --rebase origin "$GITHUB_REF_NAME"; then
               # Another run pushed data derived from the same base — git can't
               # merge the JSON, so merge at the data level: re-apply the remote
@@ -139,7 +153,7 @@ jobs:
               (cd services/data-pipeline && npm run merge:data -- /tmp/theirs/apps/web/public/data)
               git reset --soft "origin/$GITHUB_REF_NAME"
               git add apps/web/public/data
-              git commit -m "data: scheduled update (${{ steps.mode.outputs.mode }}, merged)"
+              git commit -m "data: scheduled update (${{ steps.mode.outputs.state }} ${{ steps.mode.outputs.mode }}, merged)"
             fi
             git push origin "HEAD:$GITHUB_REF_NAME"
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -173,5 +187,5 @@ jobs:
         run: |
           gh issue create \
             --repo "${{ github.repository }}" \
-            --title "Scheduled data update failed ($(date -u +%Y-%m-%d), mode: ${{ steps.mode.outputs.mode }})" \
+            --title "Scheduled data update failed ($(date -u +%Y-%m-%d), ${{ steps.mode.outputs.state }} ${{ steps.mode.outputs.mode }})" \
             --body "The scheduled data update failed. See the run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

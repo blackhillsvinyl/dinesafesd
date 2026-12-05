@@ -1,7 +1,7 @@
 # Data coverage and known gaps
 
 What DineSafeSD covers, where the data comes from, and the gaps we know about.
-Last reviewed: 2026-07.
+Last reviewed: 2026-12.
 
 ## Sources
 
@@ -9,8 +9,38 @@ Last reviewed: 2026-07.
 |---|---|---|---|
 | SD DOH public inspection portal (`sddoh.safefoodinspection.com`) | All 66 counties, Food classification | Synced daily; full re-crawl monthly | Establishment name/address/phone, latest inspection (date, score, violations with citation text), past inspection dates + violation counts, report PDFs |
 | Sioux Falls SWEEPS (`sweepsdata.siouxfalls.gov`) | City of Sioux Falls | Synced daily | Name/address/phone, scores, full violation details for each establishment's **two most recent** inspections |
+| Wyoming Department of Agriculture, Consumer Health Services portal (`wda.safefoodinspection.com`) | 22 Wyoming counties: every county except Sweetwater. Laramie, Natrona and Teton counties hold only their few state-inspected establishments | Synced daily; full history read once | Establishment name/address/ZIP/phone, each inspection's date, type and In/Out compliance result, violations with rule citation and inspector comments, past inspection dates with compliance and violation counts. No numeric score is published |
 
 ## Known gaps
+
+### Wyoming: no scores
+Wyoming agencies publish no numeric score. The state portal publishes an
+In/Out compliance result per inspection; we show that, the violation count
+and the violation details, and compute no score of our own.
+
+### Wyoming: local health departments
+Laramie County (Cheyenne), Natrona County (Casper), Teton County (Jackson)
+and Sweetwater County (Rock Springs, Green River) run their own inspection
+programs. Their establishments are not on the state portal. The first three
+publish on a separate platform and are planned as a later source. Sweetwater
+County publishes nothing online. Sublette County and the City of Laramie are
+listed as local programs but their inspections are on the state portal.
+
+### Wyoming: routine inspections only
+The state portal publishes routine inspections. Follow-up inspections are
+not published, so a problem found on a routine visit can appear without the
+re-check that cleared it.
+
+### Wyoming: food-only filter
+The state portal has no food filter and lists pools and other inspected
+places alongside restaurants. Each establishment is checked once against its
+report PDF and kept only when the report is a food inspection. An
+establishment whose report cannot be read, or that has no report, is held
+back until one can be.
+
+### Wyoming: map pins
+Wyoming establishments are list- and search-only until their locations are
+verified (the Wyoming location-verification stage).
 
 ### Tribal lands
 Food service on reservations is generally licensed and inspected by the
