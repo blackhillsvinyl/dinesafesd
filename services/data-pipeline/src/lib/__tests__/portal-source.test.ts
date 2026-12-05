@@ -186,4 +186,27 @@ describe('config-driven portal source', () => {
     const failed = await source.syncAll();
     expect(failed.failedCounties).toEqual(['Jones']);
   });
+
+  it('an establishment listed in several year windows is read once, from the newest', async () => {
+    const { SafeFoodPortalSource } = await import('../../sources/safefood-portal');
+    const { WY_PORTAL } = await import('../../sources/portal-configs');
+    const source = new SafeFoodPortalSource({ mode: 'full', counties: ['Niobrara'] }, WY_PORTAL);
+    const s = source as unknown as Record<string, unknown>;
+    s.page = stubPage();
+    let window = 0;
+    s.extractEstablishments = async () => {
+      window++;
+      // The same place every year, with that year's inspection; one more place appears in the third window
+      const rows = [{ ...wyEstablishment, inspectionDate: `11/19/${2027 - window}` }];
+      if (window === 3) rows.push({ ...wyEstablishment, name: 'CLOSED CAFE', inspectionDate: '05/01/2024' });
+      return rows;
+    };
+    s.goToNextPage = async () => false;
+    const processed: string[] = [];
+    s.processEstablishment = async (e: { name: string; inspectionDate: string }) => {
+      processed.push(e.name + ' ' + e.inspectionDate);
+    };
+    await source.syncAll();
+    expect(processed).toEqual(['BLOOMERS, LLC 11/19/2026', 'CLOSED CAFE 05/01/2024']);
+  });
 });

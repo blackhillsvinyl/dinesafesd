@@ -85,6 +85,10 @@ export class SafeFoodPortalSource {
   // Records the run could not fully read (a whole establishment, or its
   // violations or history). The run carries on, but is not a success.
   private failedRecords: string[] = [];
+  // While a county is read in year windows: establishments already read in a
+  // newer window. Each is read once, from its most recent inspection (which
+  // carries the count, the violations and the whole history list).
+  private seenInWindows: Set<string> | null = null;
 
   private recordFailure(name: string, what: string, error: unknown): void {
     console.error(`  Could not read ${what} for ${name}:`, error);
@@ -196,7 +200,8 @@ export class SafeFoodPortalSource {
    * filter lists every establishment inspected in the window, showing its
    * latest inspection in that window (with count and violations) and its
    * other inspections as history rows. An establishment appears in each
-   * year it was inspected; the store merges them by inspection date.
+   * year it was inspected; it is read once, from the newest window it
+   * appears in.
    */
   private async syncCounty(county: string): Promise<void> {
     if (!this.portal.requireDateRangeWithCounty || this.config.mode === 'incremental') {
@@ -204,10 +209,15 @@ export class SafeFoodPortalSource {
       return;
     }
     const windows = yearWindows(this.portal.firstYear, new Date());
-    for (let i = 0; i < windows.length; i++) {
-      console.log(`  Window ${this.formatDate(windows[i].start)} - ${this.formatDate(windows[i].end)}`);
-      await this.syncByCounty(county, windows[i]);
-      if (i < windows.length - 1) await randomDelay(THROTTLE.betweenPages);
+    this.seenInWindows = new Set();
+    try {
+      for (let i = 0; i < windows.length; i++) {
+        console.log(`  Window ${this.formatDate(windows[i].start)} - ${this.formatDate(windows[i].end)}`);
+        await this.syncByCounty(county, windows[i]);
+        if (i < windows.length - 1) await randomDelay(THROTTLE.betweenPages);
+      }
+    } finally {
+      this.seenInWindows = null;
     }
   }
 
@@ -336,6 +346,12 @@ export class SafeFoodPortalSource {
       rowsRead += establishments.length;
 
       for (let j = 0; j < establishments.length; j++) {
+        if (this.seenInWindows) {
+          // Listed again in an older window: already read from a newer one
+          const id = this.generateExternalId(establishments[j]);
+          if (this.seenInWindows.has(id)) continue;
+          this.seenInWindows.add(id);
+        }
         try {
           if (this.config.mode === 'zip-harvest') {
             this.harvestZipOnly(establishments[j]);

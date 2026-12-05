@@ -33,10 +33,11 @@ re-check that cleared it.
 
 ### Wyoming: violation counts on older inspections
 The state portal prints a violation count only for the inspection shown on
-each results row. We read every year separately, so the latest inspection of
-each year carries its count and violation details. Other inspections in the
-same year carry their date, type and In/Out result, and their violation count
-is unknown (shown as unknown, never as zero).
+each results row. Each establishment is read from its most recent inspection,
+which carries its count and violation details. Its earlier inspections carry
+their date, type and In/Out result, and their violation count is unknown
+(shown as unknown, never as zero). Counts and details accumulate from the
+daily updates from here on.
 
 ### Wyoming: two results on one day
 The portal sometimes lists two inspections of one establishment on the same
