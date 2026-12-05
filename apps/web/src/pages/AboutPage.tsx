@@ -4,9 +4,10 @@ import { format } from 'date-fns';
 import { fetchIndex } from '../lib/api';
 import { SourceNotices } from '../components/LoadError';
 import { sourceNotices } from '../lib/sourceHealth';
-import { SCORE_BANDS } from '../scoring';
+import { COMPLIANCE_THEMES, SCORE_BANDS } from '../scoring';
 import { BASIS_EXPLANATION, SCORE_VS_CRITICAL, SWEEPS_ZERO_NOTE } from '../lib/inspection';
-import { SD_DOH_SEARCH, SWEEPS_HOME } from '../lib/sources';
+import { SD_DOH_SEARCH, SWEEPS_HOME, WY_WDA_SEARCH } from '../lib/sources';
+import { COMPLIANCE_LABEL, COMPLIANCE_NOTE } from '../lib/compliance';
 import { SAVE_HELP } from '../components/SaveButtons';
 import { HOME_INTRO } from '../lib/meta';
 
@@ -30,9 +31,11 @@ export default function AboutPage() {
 
       <h2>Data source</h2>
       <p>
-        Inspection data is public record, sourced from the South Dakota Department of Health
-        (covering all 66 counties) and the City of Sioux Falls Health Department&apos;s SWEEPS
-        program. We check the official sources daily.
+        Inspection data is public record. South Dakota records come from the South Dakota
+        Department of Health (covering all 66 counties) and the City of Sioux Falls Health
+        Department&apos;s SWEEPS program. Wyoming records come from the
+        Wyoming Department of Agriculture, Consumer Health Services, which inspects wherever
+        there is no local health department. We check the official sources daily.
         {lastUpdated && <> Our copy was last refreshed on {format(lastUpdated, 'MMMM d, yyyy')}.</>}{' '}
         That refresh date is not an inspection date: every restaurant shows the date of its own
         latest inspection.
@@ -43,19 +46,24 @@ export default function AboutPage() {
         <a href={SD_DOH_SEARCH} target="_blank" rel="noopener noreferrer">
           SD DOH public inspection search
         </a>{' '}
-        (statewide) and the{' '}
+        (South Dakota statewide), the{' '}
         <a href={SWEEPS_HOME} target="_blank" rel="noopener noreferrer">
           Sioux Falls SWEEPS database
         </a>{' '}
-        (City of Sioux Falls). Every full report page here links to the matching source.
+        (City of Sioux Falls), and the{' '}
+        <a href={WY_WDA_SEARCH} target="_blank" rel="noopener noreferrer">
+          Wyoming Consumer Health Services inspection search
+        </a>{' '}
+        (Wyoming state-inspected counties). Every full report page here links to the matching
+        source.
       </p>
 
       <h2>Coverage and limitations</h2>
       <ul>
         <li>
-          <b>Tribal lands:</b> restaurants on reservations are typically inspected by the Indian
-          Health Service or tribal authorities, not the SD Department of Health, so they may not
-          appear here.
+          <b>Tribal and federal lands:</b> restaurants on reservations and in national parks are
+          typically inspected by the Indian Health Service, tribal authorities or federal
+          agencies, not the state programs, so they may not appear here.
         </li>
         <li>
           <b>Sioux Falls history:</b> the city&apos;s SWEEPS system publishes full violation
@@ -63,9 +71,27 @@ export default function AboutPage() {
           show scores without itemized violations.
         </li>
         <li>
-          <b>Statewide history:</b> the state portal lists past inspection dates and violation
+          <b>South Dakota history:</b> the state portal lists past inspection dates and violation
           counts; we fill in historical scores from the original inspection report PDFs where the
           state makes them available.
+        </li>
+        <li>
+          <b>Wyoming, Cheyenne, Casper and Jackson:</b> Laramie, Natrona and Teton counties run
+          their own inspection programs and are not in the state&apos;s records. We plan to add
+          them in a later update.
+        </li>
+        <li>
+          <b>Wyoming, Sweetwater County:</b> Rock Springs and Green River are inspected locally
+          and no results are published online, so they do not appear here.
+        </li>
+        <li>
+          <b>Wyoming follow-up inspections:</b> the state publishes routine inspections only, so
+          a follow-up visit that cleared a violation will not show.
+        </li>
+        <li>
+          <b>Wyoming map pins:</b> we only pin a restaurant once its exact location is verified.
+          Wyoming places are searchable now and will appear on the map as each location is
+          confirmed.
         </li>
         <li>
           <b>Scope:</b> we include food-service inspections only — lodging, pool, and other
@@ -87,6 +113,20 @@ export default function AboutPage() {
           </li>
         ))}
       </ul>
+      <p>
+        Wyoming agencies do not publish a score, and we do not compute one. {COMPLIANCE_NOTE}{' '}
+        Those results have their own colors so they are never mistaken for a score:
+      </p>
+      <ul className="score-legend">
+        <li>
+          <span className="legend-dot" style={{ background: COMPLIANCE_THEMES.in.markerColor }} />
+          <b>{COMPLIANCE_LABEL.in}</b>
+        </li>
+        <li>
+          <span className="legend-dot" style={{ background: COMPLIANCE_THEMES.out.markerColor }} />
+          <b>{COMPLIANCE_LABEL.out}</b>
+        </li>
+      </ul>
 
       <h2 id="severity">Critical violations and severity labels</h2>
       <p>{SCORE_VS_CRITICAL}</p>
@@ -99,10 +139,13 @@ export default function AboutPage() {
           <b>Sioux Falls reports:</b> {BASIS_EXPLANATION.sweeps}
         </li>
         <li>
-          <b>State scoresheets:</b> {BASIS_EXPLANATION.scoresheet}
+          <b>South Dakota scoresheets:</b> {BASIS_EXPLANATION.scoresheet}
         </li>
         <li>
-          <b>State portal citations:</b> {BASIS_EXPLANATION.portal}
+          <b>South Dakota portal citations:</b> {BASIS_EXPLANATION.portal}
+        </li>
+        <li>
+          <b>Wyoming records:</b> {BASIS_EXPLANATION.wyoming}
         </li>
       </ul>
       <p>

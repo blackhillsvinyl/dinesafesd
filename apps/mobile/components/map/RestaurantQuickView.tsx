@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { parseISO } from 'date-fns';
 import { getUniqueCategories } from '../../lib/violationCategories';
 import type { ViolationCategory } from '../../lib/violationCategories';
-import { getScoreColor as scoreColor, getScoreBg as scoreBg, isPerfectScore } from '../../utils/scoring';
+import { getResultTheme, complianceLabel, isPerfectScore } from '../../utils/scoring';
 import TrendCue from '../TrendCue';
 import type { ScorePoint, ViolationPoint } from '../../types';
 
@@ -18,6 +18,7 @@ interface Props {
   address: string;
   city: string;
   score: number | null;
+  compliance: 'in' | 'out' | null;
   inspectionDate: string | null;
   scoreHistory: ScorePoint[];
   scoreTrend: 'up' | 'down' | 'flat' | null;
@@ -30,7 +31,7 @@ interface Props {
 }
 
 export default function RestaurantQuickView({
-  name, address, city, score, inspectionDate, scoreHistory, scoreTrend,
+  name, address, city, score, compliance, inspectionDate, scoreHistory, scoreTrend,
   violationHistory, violationTrend,
   violations, isLoading, onViewDetails, onClose,
 }: Props) {
@@ -38,7 +39,9 @@ export default function RestaurantQuickView({
     ? getUniqueCategories(violations.map((v) => v.description))
     : [];
   const criticalCount = violations?.filter((v) => v.severity === 'critical').length ?? 0;
-  const color = scoreColor(score);
+  const shownCompliance = score === null ? compliance : null;
+  const theme = getResultTheme(score, shownCompliance);
+  const color = theme.color;
 
   return (
     <View style={styles.card}>
@@ -49,14 +52,20 @@ export default function RestaurantQuickView({
 
       {/* Header */}
       <View style={styles.header}>
-        <View style={[styles.scorePill, { backgroundColor: scoreBg(score) }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' }}>
-            <Text style={[styles.scoreNum, { color }]}>{score ?? '—'}</Text>
-            {isPerfectScore(score) && (
-              <Text style={{ fontSize: 9, color: '#ca8a04', marginLeft: 1, marginTop: -1 }}>{'\u2605'}</Text>
-            )}
-          </View>
-          {score != null && <Text style={styles.scoreDenom}>/100</Text>}
+        <View style={[styles.scorePill, { backgroundColor: theme.bg }]}>
+          {shownCompliance ? (
+            <Text style={[styles.complianceText, { color }]}>{complianceLabel(shownCompliance)}</Text>
+          ) : (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' }}>
+                <Text style={[styles.scoreNum, { color }]}>{score ?? '—'}</Text>
+                {isPerfectScore(score) && (
+                  <Text style={{ fontSize: 9, color: '#ca8a04', marginLeft: 1, marginTop: -1 }}>{'\u2605'}</Text>
+                )}
+              </View>
+              {score != null && <Text style={styles.scoreDenom}>/100</Text>}
+            </>
+          )}
         </View>
         <View style={styles.headerInfo}>
           <Text style={styles.name} numberOfLines={1}>{name}</Text>
@@ -180,6 +189,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#94a3b8',
     letterSpacing: 0.3,
+  },
+  complianceText: {
+    fontSize: 10,
+    fontWeight: '800',
+    lineHeight: 12,
+    textAlign: 'center',
+    paddingHorizontal: 2,
   },
   headerInfo: {
     flex: 1,

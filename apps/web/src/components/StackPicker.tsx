@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { getScoreTheme } from '../scoring';
+import ResultPill from './ResultPill';
 import type { Restaurant } from '../types';
 
 interface Props {
@@ -20,9 +20,9 @@ export default function StackPicker({ restaurants, onPick, onClose }: Props) {
   const cities = new Set(restaurants.map((r) => r.city.toUpperCase().trim()));
   const subtitle =
     addresses.size === 1
-      ? `${restaurants[0].address}, ${restaurants[0].city}`
+      ? `${restaurants[0].address}, ${restaurants[0].city}, ${restaurants[0].state}`
       : cities.size === 1
-        ? `Near each other in ${restaurants[0].city}`
+        ? `Near each other in ${restaurants[0].city}, ${restaurants[0].state}`
         : 'Grouped on the map — tap one for details';
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -52,18 +52,12 @@ export default function StackPicker({ restaurants, onPick, onClose }: Props) {
         <div className="sp-addr">{subtitle}</div>
       </div>
       <div className="sp-list">
-        {restaurants.map((r) => {
-          const theme = getScoreTheme(r.latest_score);
-          return (
-            <button type="button" key={r.id} className="sp-row" onClick={() => onPick(r)}>
-              <span className="sp-name">{r.name}</span>
-              <span className="sp-score" style={{ background: theme.markerColor, color: theme.onMarker }}>
-                {r.latest_score ?? <span aria-hidden="true">—</span>}
-                <span className="sr-only">{r.latest_score != null ? ' out of 100' : 'No score published'}</span>
-              </span>
-            </button>
-          );
-        })}
+        {restaurants.map((r) => (
+          <button type="button" key={r.id} className="sp-row" onClick={() => onPick(r)}>
+            <span className="sp-name">{r.name}</span>
+            <ResultPill className="sp-score" score={r.latest_score} compliance={r.latest_compliance} />
+          </button>
+        ))}
       </div>
     </div>
   );

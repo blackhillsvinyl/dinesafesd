@@ -12,6 +12,15 @@ const SWEEPS_FAC_TYPE = '16F';
 // The portal root is a licensee login page; this is the public search.
 export const SD_DOH_SEARCH =
   'https://sddoh.safefoodinspection.com/Inspection/publicinspectionsearch.aspx';
+// Wyoming's state portal runs on the same platform as SD DOH: a postback
+// search with no per-establishment URL.
+export const WY_WDA_SEARCH =
+  'https://wda.safefoodinspection.com/Inspection/publicinspectionsearch.aspx';
+
+/** Wyoming agencies publish no numeric inspection score. */
+export function publishesScores(source: string): boolean {
+  return !source.startsWith('wy_');
+}
 
 export interface OfficialSource {
   agency: string;
@@ -31,6 +40,14 @@ export function officialSource(r: Pick<Restaurant, 'id' | 'source'>): OfficialSo
         ? `${SWEEPS_HOME}Restaurant_Detail.aspx?SiteID=${siteId}&FacType=${SWEEPS_FAC_TYPE}&inv=1`
         : SWEEPS_HOME,
       deepLink: !!siteId,
+    };
+  }
+  if (r.source === 'wy_wda') {
+    return {
+      agency: 'Wyoming Department of Agriculture, Consumer Health Services',
+      portalName: 'Wyoming Consumer Health Services inspection search',
+      url: WY_WDA_SEARCH,
+      deepLink: false,
     };
   }
   return {

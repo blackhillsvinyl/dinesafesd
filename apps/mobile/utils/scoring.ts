@@ -34,6 +34,36 @@ export function getScoreTheme(score: number | null): ScoreTheme {
   return TIERS[TIERS.length - 1].theme;
 }
 
+export type Compliance = 'in' | 'out';
+
+/**
+ * Published In/Out compliance results, for agencies that issue no score
+ * (mirrors apps/web/src/scoring.ts). Deliberately off the score ramp.
+ */
+export const COMPLIANCE_THEMES: Record<Compliance, ScoreTheme> = {
+  in: { color: '#0e7490', bg: '#ecfeff', markerColor: '#0e7490' },
+  out: { color: '#7e22ce', bg: '#faf5ff', markerColor: '#7e22ce' },
+};
+
+/** Theme for whatever the agency published: a score, an In/Out result, or neither. */
+export function getResultTheme(score: number | null, compliance?: Compliance | null): ScoreTheme {
+  if (score !== null) return getScoreTheme(score);
+  if (compliance === 'in' || compliance === 'out') return COMPLIANCE_THEMES[compliance];
+  return NO_SCORE;
+}
+
+export function complianceLabel(c: Compliance): string {
+  return c === 'in' ? 'In compliance' : 'Out of compliance';
+}
+
+/** Short text for a map pin or a small badge. */
+export function resultPinText(score: number | null, compliance?: Compliance | null): string {
+  if (score !== null) return String(score);
+  if (compliance === 'in') return 'In';
+  if (compliance === 'out') return 'Out';
+  return '–';
+}
+
 export function getScoreColor(score: number | null): string {
   return getScoreTheme(score).color;
 }

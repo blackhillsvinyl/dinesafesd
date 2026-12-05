@@ -3,6 +3,7 @@ import type { RestaurantIndex } from '../types';
 const AGENCY: Record<string, string> = {
   sd_doh: 'South Dakota Department of Health',
   sf_sweeps: 'City of Sioux Falls',
+  wy_wda: 'Wyoming Department of Agriculture, Consumer Health Services',
 };
 
 // The pipeline checks each source daily; a few missed days is worth saying.

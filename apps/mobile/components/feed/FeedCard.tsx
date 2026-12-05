@@ -3,8 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { Restaurant } from '../../types';
 import {
-  getScoreColor,
-  getScoreBg,
+  getResultTheme,
+  complianceLabel,
   isPerfectScore,
 } from '../../utils/scoring';
 
@@ -37,7 +37,9 @@ export function FeedCard({
   onToggleFavorite,
 }: FeedCardProps) {
   const s = restaurant.latest_score ?? null;
-  const color = getScoreColor(s);
+  const compliance = s === null ? restaurant.latest_compliance ?? null : null;
+  const theme = getResultTheme(s, compliance);
+  const color = theme.color;
 
   return (
     <Pressable
@@ -49,19 +51,25 @@ export function FeedCard({
       onPress={() => router.push(`/restaurant/${restaurant.id}`)}
     >
       {/* Score pill */}
-      <View style={[styles.scorePill, { backgroundColor: getScoreBg(s) }]}>
-        <View style={styles.scoreNumRow}>
-          <Text style={[styles.scoreNum, { color }]}>{s ?? '—'}</Text>
-          {isPerfectScore(s) && (
-            <Ionicons
-              name="star"
-              size={9}
-              color="#ca8a04"
-              style={{ marginLeft: 1, marginTop: -1 }}
-            />
-          )}
-        </View>
-        {s != null && <Text style={styles.scoreDenom}>/100</Text>}
+      <View style={[styles.scorePill, { backgroundColor: theme.bg }]}>
+        {compliance ? (
+          <Text style={[styles.complianceText, { color }]}>{complianceLabel(compliance)}</Text>
+        ) : (
+          <>
+            <View style={styles.scoreNumRow}>
+              <Text style={[styles.scoreNum, { color }]}>{s ?? '—'}</Text>
+              {isPerfectScore(s) && (
+                <Ionicons
+                  name="star"
+                  size={9}
+                  color="#ca8a04"
+                  style={{ marginLeft: 1, marginTop: -1 }}
+                />
+              )}
+            </View>
+            {s != null && <Text style={styles.scoreDenom}>/100</Text>}
+          </>
+        )}
       </View>
 
       {/* Info */}
@@ -151,6 +159,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#94a3b8',
     letterSpacing: 0.3,
+  },
+  complianceText: {
+    fontSize: 10,
+    fontWeight: '800',
+    lineHeight: 12,
+    textAlign: 'center',
+    paddingHorizontal: 2,
   },
   info: {
     flex: 1,

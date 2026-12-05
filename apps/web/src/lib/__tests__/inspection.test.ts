@@ -11,8 +11,9 @@ import {
 import { applySeverityRules, NotFoundError, shouldRetry } from '../api';
 import { trendSummary } from '../../components/TrendCue';
 import { sourceNotices } from '../sourceHealth';
-import type { RestaurantIndex } from '../../types';
-import { officialSource } from '../sources';
+import type { RestaurantDetail, RestaurantIndex } from '../../types';
+import { officialSource, publishesScores } from '../sources';
+import { restaurantMeta } from '../meta';
 import { TIERS, NO_SCORE_THEME, contrastRatio, getScoreTheme } from '../../scoring';
 
 const v = (code: string, severity: 'critical' | 'major' | 'minor' | 'unclassified') => ({
@@ -256,5 +257,63 @@ describe('trend summary', () => {
     expect(trendSummary([], counts(1, 3))).toMatchObject({ text: '+2 violations' });
     expect(trendSummary(undefined, counts(3, 2))!.sentence).toBe('1 fewer violation than the previous inspection, 3 to 2.');
     expect(trendSummary(scores(98), counts(2))).toBeNull();
+  });
+});
+
+describe('Wyoming records', () => {
+  it('never reads a Wyoming code as an official severity mark, even a short item number', () => {
+    expect(severityBasis('wy_wda', '7-3(a)(b)')).toBe('wyoming');
+    expect(severityBasis('wy_laramie_county', '21')).toBe('wyoming');
+    expect(severityLabel(v('21', 'critical'), 'wy_laramie_county')).toBe('Severity not published');
+    expect(publishedSeverity(v('7-3(a)(b)', 'unclassified'), 'wy_wda')).toBe('not-published');
+  });
+
+  it('says the official record, not the state portal, publishes no severity', () => {
+    const f = inspectionFindings({ violations: [v('7-3(a)(b)', 'unclassified')], violation_count: 1 }, 'wy_wda');
+    expect(f).toEqual({ kind: 'itemized', count: 1, critical: 0, unpublished: 1, listed: null });
+    expect(findingsSentence(f, { source: 'wy_wda' })).toBe(
+      '1 violation recorded on this inspection. The official record does not publish a severity for it.'
+    );
+  });
+
+  it('names the Wyoming agency and links its public search', () => {
+    const s = officialSource({ id: 'wy_wda_x', source: 'wy_wda' });
+    expect(s.agency).toBe('Wyoming Department of Agriculture, Consumer Health Services');
+    expect(s.url).toBe('https://wda.safefoodinspection.com/Inspection/publicinspectionsearch.aspx');
+    expect(s.deepLink).toBe(false);
+  });
+
+  it('knows which sources publish scores', () => {
+    expect(publishesScores('sd_doh')).toBe(true);
+    expect(publishesScores('sf_sweeps')).toBe(true);
+    expect(publishesScores('wy_wda')).toBe(false);
+    expect(publishesScores('wy_teton_county')).toBe(false);
+  });
+
+  it('names the Wyoming agency in source notices', () => {
+    const [n] = sourceNotices(
+      { sources: { wy_wda: { status: 'failure', finished_at: '2026-12-05T14:30:00Z', restaurants_upserted: null, inspections_upserted: null, error: 'x' } } },
+      new Date('2026-12-05T18:00:00Z')
+    );
+    expect(n).toMatch(/^The last check of Wyoming Department of Agriculture, Consumer Health Services records .* failed/);
+  });
+
+  it('describes a compliance result in page metadata without inventing a score', () => {
+    const detail = {
+      id: 'wy_wda_bloomers-llc-224-s-main-st-lusk',
+      name: 'BLOOMERS, LLC',
+      address: '224 S Main ST',
+      city: 'Lusk',
+      state: 'WY',
+      source: 'wy_wda',
+      inspections: [
+        { date: '2026-11-19', score: null, grade: null, inspection_type: 'Routine', comments: '', violation_count: 0, violations: [], compliance: 'in' },
+      ],
+    } as unknown as RestaurantDetail;
+    const meta = restaurantMeta(detail);
+    expect(meta.description).toContain('Latest inspection November 19, 2026, found in compliance, no violations recorded.');
+    expect(meta.description).toContain('Wyoming Department of Agriculture, Consumer Health Services');
+    expect(meta.description).not.toMatch(/score/i);
+    expect(meta.title).toBe('BLOOMERS, LLC — Lusk, WY health inspections | DineSafeSD');
   });
 });

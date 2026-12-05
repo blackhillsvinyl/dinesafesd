@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
-import { getScoreTheme } from '../scoring';
+import { COMPLIANCE_LABEL, resultTheme, rowResult } from '../lib/compliance';
 import { categoryVisual } from '../violationCategories';
 import TrendCue from './TrendCue';
 import SaveButtons from './SaveButtons';
@@ -21,7 +21,8 @@ interface Props {
  * inspection recorded, and a link to the full report.
  */
 export default function QuickView({ restaurant: r, onClose }: Props) {
-  const theme = getScoreTheme(r.latest_score);
+  const result = rowResult(r);
+  const theme = resultTheme(result);
   const categories = r.violation_categories;
   const status = latestStatus(r);
   const ref = useRef<HTMLDivElement>(null);
@@ -50,17 +51,28 @@ export default function QuickView({ restaurant: r, onClose }: Props) {
       </button>
 
       <div className="qv-header">
-        <div className="qv-score" style={{ background: theme.bg }}>
-          <span className="qv-score-num" style={{ color: theme.color }}>
-            {r.latest_score ?? <span aria-hidden="true">—</span>}
-          </span>
-          {r.latest_score != null ? (
-            <span className="qv-score-denom">
-              <span aria-hidden="true">/100</span>
-              <span className="sr-only">out of 100</span>
+        <div
+          className={`qv-score${result.kind === 'compliance' ? ' is-compliance' : ''}`}
+          style={{ background: theme.bg }}
+        >
+          {result.kind === 'compliance' ? (
+            <span className="qv-compliance" style={{ color: theme.color }}>
+              {COMPLIANCE_LABEL[result.compliance]}
             </span>
           ) : (
-            <span className="sr-only">No score published</span>
+            <>
+              <span className="qv-score-num" style={{ color: theme.color }}>
+                {r.latest_score ?? <span aria-hidden="true">—</span>}
+              </span>
+              {r.latest_score != null ? (
+                <span className="qv-score-denom">
+                  <span aria-hidden="true">/100</span>
+                  <span className="sr-only">out of 100</span>
+                </span>
+              ) : (
+                <span className="sr-only">No score published</span>
+              )}
+            </>
           )}
         </div>
         <div className="qv-info">
@@ -68,7 +80,7 @@ export default function QuickView({ restaurant: r, onClose }: Props) {
             {r.name}
           </h2>
           <div className="qv-addr">
-            {r.address}, {r.city}
+            {r.address}, {r.city}, {r.state}
           </div>
           <div className="qv-meta">
             {r.latest_inspection_date && (

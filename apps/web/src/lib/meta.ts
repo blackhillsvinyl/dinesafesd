@@ -20,24 +20,24 @@ export interface PageMeta {
 }
 
 export const HOME_INTRO =
-  'South Dakota restaurant health inspections. Search official scores, violations, and inspection history. Free—no account needed.';
+  'South Dakota and Wyoming restaurant health inspections. Search official scores, compliance results, violations, and inspection history. Free—no account needed.';
 
 export const STATIC_META: Record<string, PageMeta> = {
   '/': {
-    title: 'DineSafeSD — South Dakota Restaurant Health Inspections',
+    title: 'DineSafeSD — South Dakota and Wyoming Restaurant Health Inspections',
     description: HOME_INTRO,
     path: '/',
   },
   '/search': {
-    title: 'Search South Dakota restaurant inspections | DineSafeSD',
+    title: 'Search South Dakota and Wyoming restaurant inspections | DineSafeSD',
     description:
-      'Search South Dakota restaurants by name, city, ZIP, or address and see official health inspection scores and violations.',
+      'Search South Dakota and Wyoming restaurants by name, city, ZIP, or address and see official health inspection results and violations.',
     path: '/search',
   },
   '/latest': {
-    title: 'Latest South Dakota restaurant inspection reports | DineSafeSD',
+    title: 'Latest South Dakota and Wyoming restaurant inspection reports | DineSafeSD',
     description:
-      'The most recent restaurant health inspection reports published by the South Dakota Department of Health and the City of Sioux Falls.',
+      'The most recent restaurant health inspection reports published by the South Dakota Department of Health, the City of Sioux Falls, and the Wyoming Department of Agriculture.',
     path: '/latest',
   },
   '/about': {
@@ -53,7 +53,7 @@ export const STATIC_META: Record<string, PageMeta> = {
   },
   '/terms': {
     title: 'Terms of Use | DineSafeSD',
-    description: 'Terms of use for DineSafeSD, a free viewer for public South Dakota restaurant inspection records.',
+    description: 'Terms of use for DineSafeSD, a free viewer for public South Dakota and Wyoming restaurant inspection records.',
     path: '/terms',
   },
   '/support': {
@@ -87,6 +87,8 @@ export function restaurantMeta(r: RestaurantDetail): PageMeta {
     const f = inspectionFindings(latest, r.source);
     const bits = [`Latest inspection ${longDate(latest.date)}`];
     if (latest.score != null) bits.push(`score ${latest.score} out of 100`);
+    else if (latest.compliance === 'in') bits.push('found in compliance');
+    else if (latest.compliance === 'out') bits.push('found out of compliance');
     if (f.kind === 'itemized' || f.kind === 'count-only') {
       const n = f.kind === 'itemized' && f.listed !== null ? f.listed : f.count;
       bits.push(`${n} violation${n === 1 ? '' : 's'} recorded`);

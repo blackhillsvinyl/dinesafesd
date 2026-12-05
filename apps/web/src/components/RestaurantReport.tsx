@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { getScoreTheme } from '../scoring';
+import ResultPill from './ResultPill';
+import { COMPLIANCE_LABEL, COMPLIANCE_NOTE, publishedResult, resultTheme } from '../lib/compliance';
 import {
   BASIS_EXPLANATION,
   BASIS_SHORT,
@@ -12,7 +13,7 @@ import {
   severityLabel,
 } from '../lib/inspection';
 import type { SeverityBasis } from '../lib/inspection';
-import { officialSource } from '../lib/sources';
+import { officialSource, publishesScores } from '../lib/sources';
 import { locationReportMailto } from '../lib/report';
 import { longDate } from '../lib/meta';
 import type { Inspection, RestaurantDetail } from '../types';
@@ -27,26 +28,7 @@ interface Props {
   copyName?: ReactNode;
 }
 
-const BASIS_ORDER: SeverityBasis[] = ['sweeps', 'scoresheet', 'portal'];
-
-function ScorePill({ score }: { score: number | null }) {
-  const theme = getScoreTheme(score);
-  return (
-    <span className="score-pill-sm" style={{ background: theme.markerColor, color: theme.onMarker }}>
-      {score != null ? (
-        <>
-          {score}
-          <span className="sr-only"> out of 100</span>
-        </>
-      ) : (
-        <>
-          <span aria-hidden="true">—</span>
-          <span className="sr-only">No score published</span>
-        </>
-      )}
-    </span>
-  );
-}
+const BASIS_ORDER: SeverityBasis[] = ['sweeps', 'scoresheet', 'portal', 'wyoming'];
 
 function InspectionCard({ inspection, source }: { inspection: Inspection; source: string }) {
   const findings = inspectionFindings(inspection, source);
@@ -54,7 +36,7 @@ function InspectionCard({ inspection, source }: { inspection: Inspection; source
     <section className="inspection-card">
       <div className="inspection-head">
         <h3 className="inspection-date">{longDate(inspection.date)}</h3>
-        <ScorePill score={inspection.score} />
+        <ResultPill className="score-pill-sm" score={inspection.score} compliance={inspection.compliance} />
       </div>
       {inspection.inspection_type && <p className="inspection-type">{inspection.inspection_type}</p>}
       <p className="inspection-findings">{findingsSentence(findings, { source, score: inspection.score })}</p>
@@ -99,7 +81,13 @@ export default function RestaurantReport({ restaurant: r, dataUpdatedAt, actions
   // The headline score is the latest inspection's own score. If that
   // inspection has none, say which inspection the number belongs to.
   const scored = inspections.find((i) => i.score != null) ?? null;
-  const scoreTheme = getScoreTheme(scored?.score ?? null);
+  // Headline result: the most recent score if any inspection has one;
+  // otherwise the latest inspection's published In/Out result; otherwise none.
+  const headline = publishedResult({
+    score: scored?.score ?? null,
+    compliance: scored ? null : latest?.compliance,
+  });
+  const headlineTheme = resultTheme(headline);
   const scoreIsOlder = !!scored && !!latest && scored.date !== latest.date;
   const basesUsed = BASIS_ORDER.filter((b) =>
     inspections.some((i) => i.violations.some((v) => severityBasis(r.source, v.code) === b))
@@ -128,19 +116,30 @@ export default function RestaurantReport({ restaurant: r, dataUpdatedAt, actions
             <p className="latest-date">{longDate(latest.date)}</p>
             <div className="detail-score">
               <div
-                className="score-badge-lg"
-                style={{ background: scoreTheme.markerColor, color: scoreTheme.onMarker }}
+                className={`score-badge-lg${headline.kind === 'compliance' ? ' is-compliance' : ''}`}
+                style={{ background: headlineTheme.markerColor, color: headlineTheme.onMarker }}
               >
-                {scored ? scored.score : <span aria-hidden="true">—</span>}
+                {headline.kind === 'score' ? (
+                  headline.score
+                ) : headline.kind === 'compliance' ? (
+                  <span aria-hidden="true">{headline.compliance === 'in' ? 'In' : 'Out'}</span>
+                ) : (
+                  <span aria-hidden="true">—</span>
+                )}
               </div>
               <div className="detail-score-text">
                 <p className="detail-score-label">
-                  {scored ? (
-                    <>Inspection score: {scored.score} out of 100</>
-                  ) : (
+                  {headline.kind === 'score' ? (
+                    <>Inspection score: {headline.score} out of 100</>
+                  ) : headline.kind === 'compliance' ? (
+                    <>Published result: {COMPLIANCE_LABEL[headline.compliance]}</>
+                  ) : publishesScores(r.source) ? (
                     <>No inspection score has been published</>
+                  ) : (
+                    <>This agency does not publish inspection scores</>
                   )}
                 </p>
+                {headline.kind === 'compliance' && <p className="detail-note">{COMPLIANCE_NOTE}</p>}
                 {scoreIsOlder && (
                   <p className="detail-note">
                     This score is from the {longDate(scored!.date)} inspection. No score is published
@@ -160,7 +159,7 @@ export default function RestaurantReport({ restaurant: r, dataUpdatedAt, actions
               <div className="status status-critical">
                 <p>
                   <strong>Critical violations recorded on this inspection.</strong>{' '}
-                  {findingsSentence(latestFindings!)}
+                  {findingsSentence(latestFindings!, { source: r.source })}
                 </p>
                 <p>{SCORE_VS_CRITICAL}</p>
                 <p>

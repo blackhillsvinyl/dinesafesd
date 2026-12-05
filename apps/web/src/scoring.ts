@@ -26,6 +26,16 @@ const NO_SCORE: ScoreTheme = {
   onMarker: '#0f172a',
 };
 
+/**
+ * Published In/Out compliance results, for agencies that issue no score.
+ * Deliberately not colors from the score ramp: an In/Out result is not a
+ * point on the 0–100 scale and must not read as one.
+ */
+export const COMPLIANCE_THEMES: Record<'in' | 'out', ScoreTheme> = {
+  in: { color: '#0e7490', bg: '#ecfeff', markerColor: '#0e7490', onMarker: '#ffffff' },
+  out: { color: '#7e22ce', bg: '#faf5ff', markerColor: '#7e22ce', onMarker: '#ffffff' },
+};
+
 export function getScoreTheme(score: number | null): ScoreTheme {
   if (score === null || score === undefined) return NO_SCORE;
   for (const tier of TIERS) {

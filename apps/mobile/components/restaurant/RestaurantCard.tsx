@@ -2,7 +2,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import type { Restaurant, RestaurantWithDistance } from '../../types';
-import { getScoreColor, getScoreBg, isPerfectScore } from '../../utils/scoring';
+import { getResultTheme, complianceLabel, isPerfectScore } from '../../utils/scoring';
 import TrendCue from '../TrendCue';
 
 interface RestaurantCardProps {
@@ -30,7 +30,9 @@ export function RestaurantCard({
 }: RestaurantCardProps) {
   const dist = 'distanceMeters' in restaurant ? restaurant.distanceMeters : null;
   const s = restaurant.latest_score ?? null;
-  const color = getScoreColor(s);
+  const compliance = s === null ? restaurant.latest_compliance ?? null : null;
+  const theme = getResultTheme(s, compliance);
+  const color = theme.color;
 
   return (
     <View style={styles.card}>
@@ -39,14 +41,20 @@ export function RestaurantCard({
         onPress={onPress}
       >
         {/* Score pill */}
-        <View style={[styles.scorePill, { backgroundColor: getScoreBg(s) }]}>
-          <View style={styles.scoreNumRow}>
-            <Text style={[styles.scoreNum, { color }]}>{s ?? '—'}</Text>
-            {isPerfectScore(s) && (
-              <Ionicons name="star" size={10} color="#ca8a04" style={{ marginLeft: 1, marginTop: -2 }} />
-            )}
-          </View>
-          {s != null && <Text style={styles.scoreDenom}>/100</Text>}
+        <View style={[styles.scorePill, { backgroundColor: theme.bg }]}>
+          {compliance ? (
+            <Text style={[styles.complianceText, { color }]}>{complianceLabel(compliance)}</Text>
+          ) : (
+            <>
+              <View style={styles.scoreNumRow}>
+                <Text style={[styles.scoreNum, { color }]}>{s ?? '—'}</Text>
+                {isPerfectScore(s) && (
+                  <Ionicons name="star" size={10} color="#ca8a04" style={{ marginLeft: 1, marginTop: -2 }} />
+                )}
+              </View>
+              {s != null && <Text style={styles.scoreDenom}>/100</Text>}
+            </>
+          )}
         </View>
 
         {/* Info */}
@@ -177,6 +185,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#94a3b8',
     letterSpacing: 0.3,
+  },
+  complianceText: {
+    fontSize: 10,
+    fontWeight: '800',
+    lineHeight: 12,
+    textAlign: 'center',
+    paddingHorizontal: 2,
   },
   info: {
     flex: 1,

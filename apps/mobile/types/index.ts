@@ -14,6 +14,8 @@ export interface Restaurant {
   longitude: number;
   source: string;
   latest_score: number | null;
+  /** Latest inspection's official In/Out result (Wyoming state portal); absent on older files. */
+  latest_compliance?: 'in' | 'out' | null;
   latest_inspection_date: string | null;
   average_score: number | null;
   inspection_count: number;
@@ -47,6 +49,7 @@ export interface Violation {
 export interface Inspection {
   date: string; // YYYY-MM-DD
   score: number | null;
+  compliance?: 'in' | 'out' | null;
   grade: string | null;
   inspection_type: string | null;
   comments: string;

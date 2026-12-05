@@ -23,9 +23,10 @@ export function useFilteredRestaurants(
     const cutoff = subDays(new Date(), 90);
 
     return restaurants.filter((r) => {
-      // Min score
+      // Min score: a statement about scores, so it only removes places that
+      // have one. Wyoming agencies publish no score and stay in view.
       if (filters.minScore > 0) {
-        if (r.latest_score === null || r.latest_score === undefined || r.latest_score < filters.minScore) return false;
+        if (r.latest_score != null && r.latest_score < filters.minScore) return false;
       }
 
       // Max distance

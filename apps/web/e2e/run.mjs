@@ -152,7 +152,7 @@ async function layoutChecks(browser, vp, theme) {
   );
   check(
     `home: introduction visible (${tag})`,
-    await page.evaluate(() => /South Dakota restaurant health inspections\./.test(document.querySelector('.map-intro')?.textContent ?? ''))
+    await page.evaluate(() => /South Dakota and Wyoming restaurant health inspections\./.test(document.querySelector('.map-intro')?.textContent ?? ''))
   );
   check(
     `home: labeled location action (${tag})`,
@@ -172,7 +172,9 @@ async function layoutChecks(browser, vp, theme) {
     rows: document.querySelectorAll('#map-panel-legend .legend-list li').length,
     text: document.querySelector('#map-panel-legend')?.textContent ?? '',
   }));
-  check(`legend: score bands and ring explanation (${tag})`, legend.rows === 6 && /Rings/.test(legend.text), `${legend.rows} rows`);
+  // Six score rows plus Wyoming's two published results
+  check(`legend: score bands and ring explanation (${tag})`,
+    legend.rows === 8 && /Rings/.test(legend.text) && /In compliance/.test(legend.text) && /Out of compliance/.test(legend.text), `${legend.rows} rows`);
   await shot(page, `home-legend-${vp.name}-${theme}`);
   await axe(page, `home with legend (${tag})`);
 
@@ -273,10 +275,10 @@ async function httpChecks() {
   check('initial HTML: official critical warning without JavaScript', /Critical violations recorded on this inspection/.test(rc.body));
   check('initial HTML: structured data has no rating/review', /application\/ld\+json/.test(r.body) && !/"(aggregateRating|review|ratingValue)"/i.test(r.body));
   const home = await get('/');
-  check('initial HTML: homepage has intro text and canonical', /South Dakota restaurant health inspections/.test(home.body.split('<body>')[1] ?? '') && /rel="canonical" href="https:\/\/dinesafesd\.com\/"/.test(home.body));
+  check('initial HTML: homepage has intro text and canonical', /South Dakota and Wyoming restaurant health inspections/.test(home.body.split('<body>')[1] ?? '') && /rel="canonical" href="https:\/\/dinesafesd\.com\/"/.test(home.body));
   for (const p of ['/search', '/latest', '/about', '/privacy', '/terms', '/support']) {
     const x = await get(p);
-    check(`http: ${p} direct load 200 with its own title`, x.status === 200 && !/<title>DineSafeSD — South Dakota Restaurant Health Inspections<\/title>/.test(x.body), x.status);
+    check(`http: ${p} direct load 200 with its own title`, x.status === 200 && !/<title>DineSafeSD — South Dakota and Wyoming Restaurant Health Inspections<\/title>/.test(x.body), x.status);
   }
   const missing = await get('/r/this-restaurant-does-not-exist');
   check('http: unknown restaurant returns 404', missing.status === 404, missing.status);
@@ -406,7 +408,7 @@ async function keyboardFlow(browser) {
   await step('card closes on Escape', page.waitForFunction(() => !document.querySelector('.quickview')));
   await step('focus leaves the page body after the card closes', page.waitForFunction(() => document.activeElement && document.activeElement !== document.body, { timeout: 5000 })).catch(() => {});
   const back = await describeFocus(page);
-  check('quick view: Escape closes and returns focus to the map', back.marker || /Map of South Dakota/.test(back.what), back.what);
+  check('quick view: Escape closes and returns focus to the map', back.marker || /Map of South Dakota and Wyoming/.test(back.what), back.what);
 
   // Reopen and follow the report link by keyboard
   if (back.marker) await page.keyboard.press('Enter');
@@ -518,7 +520,7 @@ async function keyboardFlow(browser) {
     [...document.querySelectorAll('.map-btn')].find((b) => /^Filters/.test(b.textContent.trim())).click();
     return new Promise((r) => setTimeout(() => r(document.querySelector('#map-panel-filters')?.textContent ?? ''), 200));
   });
-  check('filters: critical filter says which records carry official marks', /Only Sioux Falls reports and state scoresheets mark violations critical/.test(filterNote));
+  check('filters: critical filter says which records carry official marks', /Only Sioux Falls reports and South Dakota scoresheets mark violations critical/.test(filterNote));
   await page.close();
 }
 
@@ -867,6 +869,68 @@ async function contentFlows(browser) {
   await page.close();
 }
 
+async function locationStart(browser) {
+  const open = async (coords) => {
+    const ctx = await browser.createBrowserContext();
+    if (coords) await ctx.overridePermissions(BASE, ['geolocation']);
+    const page = await ctx.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    if (coords) await page.setGeolocation(coords);
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle0' });
+    await waitForMap(page);
+    return { ctx, page };
+  };
+  const view = (page) =>
+    page.evaluate(() => {
+      const m = window.__map;
+      const b = m.getBounds();
+      return {
+        zoom: m.getZoom(),
+        lng: m.getCenter().lng,
+        lat: m.getCenter().lat,
+        both: b.contains([-111.06, 40.99]) && b.contains([-96.44, 45.95]),
+        notice: document.querySelector('.map-notice')?.textContent ?? '',
+      };
+    });
+
+  // Allowed, inside the area (Rapid City): moves there at town level
+  let { ctx, page } = await open({ latitude: 44.0805, longitude: -103.231 });
+  await page
+    .waitForFunction(() => window.__map.getZoom() > 10 && !window.__map.isMoving(), { timeout: 20000 })
+    .catch(() => {});
+  let v = await view(page);
+  check(
+    'location start: opens at the visitor’s town',
+    Math.abs(v.zoom - 11) < 0.6 && Math.abs(v.lng + 103.231) < 0.2 && Math.abs(v.lat - 44.0805) < 0.2,
+    JSON.stringify(v)
+  );
+  check('location start: says nothing on success', v.notice === '', v.notice);
+  await ctx.close();
+
+  // Allowed, outside the area (Denver): stays on both states, silently
+  ({ ctx, page } = await open({ latitude: 39.74, longitude: -104.99 }));
+  await new Promise((r) => setTimeout(r, 3000));
+  v = await view(page);
+  check('location start: outside the area stays on both states', v.both && v.zoom < 7, JSON.stringify(v));
+  check('location start: outside the area shows no message', v.notice === '', v.notice);
+  await ctx.close();
+
+  // Not allowed: stays on both states, silently
+  ({ ctx, page } = await open(null));
+  await new Promise((r) => setTimeout(r, 3000));
+  v = await view(page);
+  check('location start: without permission stays on both states', v.both && v.zoom < 7, JSON.stringify(v));
+  check('location start: without permission shows no message', v.notice === '', v.notice);
+
+  // A phone-sized screen can show both states at once
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await waitForMap(page);
+  v = await view(page);
+  check('fallback view: both states fit on a 390px phone', v.both, JSON.stringify(v));
+  await ctx.close();
+}
+
 const ONLY = process.env.ONLY ?? '';
 const browser = await puppeteer.launch({
   headless: true,
@@ -876,6 +940,7 @@ try {
   if (!ONLY || ONLY === 'http') await httpChecks();
   if (!ONLY || ONLY === 'keyboard') await keyboardFlow(browser);
   if (!ONLY || ONLY === 'content') await contentFlows(browser);
+  if (!ONLY || ONLY === 'location') await locationStart(browser);
   if (!ONLY || ONLY === 'layout') {
     for (const vp of VIEWPORTS) for (const theme of THEMES) await layoutChecks(browser, vp, theme);
   }

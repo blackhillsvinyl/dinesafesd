@@ -14,9 +14,9 @@ import {
   watchCount,
   useSavedVersion,
 } from '../lib/saved';
-import type { Restaurant } from '../types';
+import { NO_SCORE_NOTE, isOutOfCompliance, matchesScoreFilter } from '../lib/filters';
+import type { ScoreFilter } from '../lib/filters';
 
-type ScoreFilter = 'all' | '95' | '90' | 'below90';
 type SortOrder = 'relevance' | 'best' | 'worst' | 'recent' | 'name';
 type SavedFilter = 'none' | 'favorites' | 'watching';
 
@@ -35,18 +35,11 @@ const SCORE_LABEL: Record<ScoreFilter, string> = {
 
 const RESULT_LIMIT = 100;
 
-function matchesScore(r: Restaurant, f: ScoreFilter): boolean {
-  if (f === 'all') return true;
-  if (r.latest_score == null) return false;
-  if (f === 'below90') return r.latest_score < 90;
-  return r.latest_score >= Number(f);
-}
-
 export default function SearchPage() {
   // The query and city live in the URL so Back from a report restores them
   const [params, setParams] = useSearchParams();
   const city = (params.get('city') ?? '').toLowerCase();
-  type ParamKey = 'q' | 'city' | 'score' | 'critical' | 'saved' | 'sort';
+  type ParamKey = 'q' | 'city' | 'score' | 'critical' | 'compliance' | 'saved' | 'sort';
   const setParam = (key: ParamKey, value: string) => {
     setParams(
       (prev) => {
@@ -73,6 +66,8 @@ export default function SearchPage() {
   const setScore = (v: ScoreFilter) => setParam('score', v === 'all' ? '' : v);
   const criticalOnly = params.get('critical') === '1';
   const setCriticalOnly = (v: boolean) => setParam('critical', v ? '1' : '');
+  const hideOut = params.get('compliance') === 'hide';
+  const setHideOut = (v: boolean) => setParam('compliance', v ? 'hide' : '');
   const savedParam = params.get('saved');
   const savedOnly: SavedFilter = savedParam === 'favorites' || savedParam === 'watching' ? savedParam : 'none';
   const setSavedOnly = (v: SavedFilter) => setParam('saved', v === 'none' ? '' : v);
@@ -94,11 +89,11 @@ export default function SearchPage() {
     [index]
   );
   const cities = useMemo(() => buildCityOptions(index?.restaurants ?? []), [index]);
-  const cityName = cities.find((c) => c.key === city)?.name ?? (city ? params.get('city') : null);
+  const cityName = cities.find((c) => c.key === city)?.label ?? (city ? params.get('city') : null);
 
   const hasQuery = normalize(query).length >= 2;
   const secondaryCount =
-    (score !== 'all' ? 1 : 0) + (criticalOnly ? 1 : 0) + (savedOnly !== 'none' ? 1 : 0);
+    (score !== 'all' ? 1 : 0) + (criticalOnly ? 1 : 0) + (hideOut ? 1 : 0) + (savedOnly !== 'none' ? 1 : 0);
   const hasFilter = city !== '' || secondaryCount > 0;
 
   const clearParams = (keys: ParamKey[]) =>
@@ -110,8 +105,8 @@ export default function SearchPage() {
       },
       { replace: true }
     );
-  const clearSecondary = () => clearParams(['score', 'critical', 'saved']);
-  const clearFilters = () => clearParams(['score', 'critical', 'saved', 'city']);
+  const clearSecondary = () => clearParams(['score', 'critical', 'compliance', 'saved']);
+  const clearFilters = () => clearParams(['score', 'critical', 'compliance', 'saved', 'city']);
 
   const { results, total } = useMemo(() => {
     if (!index || (!hasQuery && !hasFilter)) return { results: undefined, total: 0 };
@@ -122,7 +117,8 @@ export default function SearchPage() {
     if (criticalOnly) list = list.filter((r) => r.has_critical_violations);
     if (savedOnly === 'favorites') list = list.filter((r) => isFavorite(r.id));
     if (savedOnly === 'watching') list = list.filter((r) => isWatched(r.id));
-    list = list.filter((r) => matchesScore(r, score));
+    if (hideOut) list = list.filter((r) => !isOutOfCompliance(r));
+    list = list.filter((r) => matchesScoreFilter(r, score));
     const effectiveSort = sort === 'relevance' && !hasQuery ? 'best' : sort;
     if (effectiveSort === 'best') list.sort((a, b) => (b.latest_score ?? -1) - (a.latest_score ?? -1));
     else if (effectiveSort === 'worst') list.sort((a, b) => (a.latest_score ?? 101) - (b.latest_score ?? 101));
@@ -132,7 +128,7 @@ export default function SearchPage() {
     return { results: list.slice(0, RESULT_LIMIT), total: list.length };
     // savedVersion re-filters when hearts/watches change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, searchIndex, query, hasQuery, hasFilter, city, score, criticalOnly, savedOnly, sort, savedVersion]);
+  }, [index, searchIndex, query, hasQuery, hasFilter, city, score, criticalOnly, hideOut, savedOnly, sort, savedVersion]);
 
   // Active selections stay visible (and removable) even with "More filters" closed
   const active: { label: string; remove: () => void }[] = [];
@@ -140,6 +136,7 @@ export default function SearchPage() {
   if (score !== 'all') active.push({ label: SCORE_LABEL[score], remove: () => setScore('all') });
   if (criticalOnly)
     active.push({ label: 'Critical violations on latest inspection', remove: () => setCriticalOnly(false) });
+  if (hideOut) active.push({ label: 'Hiding out of compliance', remove: () => setHideOut(false) });
   if (savedOnly !== 'none')
     active.push({
       label: savedOnly === 'favorites' ? 'Favorites' : 'Watching',
@@ -189,7 +186,7 @@ export default function SearchPage() {
             <option value="">All cities</option>
             {cities.map((c) => (
               <option key={c.key} value={c.key}>
-                {c.name} ({c.count})
+                {c.label} ({c.count})
               </option>
             ))}
           </select>
@@ -239,6 +236,7 @@ export default function SearchPage() {
                 </button>
               ))}
             </div>
+            {score !== 'all' && <p className="legend-note">{NO_SCORE_NOTE}</p>}
           </div>
           <div role="group" aria-labelledby="sf-insp">
             <div className="mf-label" id="sf-insp">Latest inspection</div>
@@ -250,6 +248,14 @@ export default function SearchPage() {
                 onClick={() => setCriticalOnly(!criticalOnly)}
               >
                 <span aria-hidden="true">⚠</span>Critical violations
+              </button>
+              <button
+                type="button"
+                className={`filter-chip${hideOut ? ' active' : ''}`}
+                aria-pressed={hideOut}
+                onClick={() => setHideOut(!hideOut)}
+              >
+                Hide out of compliance
               </button>
             </div>
             <p className="legend-note">{CRITICAL_FILTER_NOTE}</p>

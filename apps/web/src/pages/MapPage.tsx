@@ -5,9 +5,12 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useQuery } from '@tanstack/react-query';
 import { fetchIndex } from '../lib/api';
-import { getScoreTheme, TIERS, SCORE_BANDS, NO_SCORE_THEME } from '../scoring';
+import { SCORE_BANDS, NO_SCORE_THEME, COMPLIANCE_THEMES } from '../scoring';
+import { COMPLIANCE_LABEL, RESULT_TIER_COLORS } from '../lib/compliance';
+import { dotLabel, tierCounts, toFeatureCollection } from '../lib/mapFeatures';
 import QuickView from '../components/QuickView';
 import StackPicker from '../components/StackPicker';
+import ResultPill from '../components/ResultPill';
 import CitySearch, { buildCityList } from '../components/CitySearch';
 import type { CityEntry, CitySearchHandle } from '../components/CitySearch';
 import { isMappable, isVerifiedLocation } from '../lib/geo';
@@ -17,77 +20,31 @@ import { useEffectiveDark } from '../lib/theme';
 import { HOME_INTRO, STATIC_META } from '../lib/meta';
 import { CRITICAL_FILTER_NOTE } from '../lib/inspection';
 import { sourceNotices } from '../lib/sourceHealth';
+import { cityKey } from '../lib/search';
+import {
+  COVERAGE_BOUNDS,
+  MAX_BOUNDS,
+  MIN_ZOOM,
+  OUT_OF_AREA_NOTICE,
+  locationStartCamera,
+  shouldStartAtLocation,
+} from '../lib/mapView';
+import type { LocationPermission } from '../lib/mapView';
+import { NO_FILTERS, NO_SCORE_NOTE, activeMapFilterCount, passesMapFilters } from '../lib/filters';
+import type { MapFilters } from '../lib/filters';
 import { usePageMeta } from '../lib/usePageMeta';
 import type { Restaurant } from '../types';
 
 const LIGHT_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark';
 
-export interface MapFilters {
-  minScore: 'all' | '90' | '95';
-  noCritical: boolean;
-  favoritesOnly: boolean;
-  excluded: string[]; // violation category keys to exclude
-}
-
-const NO_FILTERS: MapFilters = {
-  minScore: 'all',
-  noCritical: false,
-  favoritesOnly: false,
-  excluded: [],
-};
-
-function passesFilters(r: Restaurant, f: MapFilters): boolean {
-  if (f.minScore !== 'all' && (r.latest_score == null || r.latest_score < Number(f.minScore)))
-    return false;
-  if (f.noCritical && r.has_critical_violations) return false;
-  if (f.favoritesOnly && !isFavorite(r.id)) return false;
-  if (f.excluded.length && r.violation_categories.some((c) => f.excluded.includes(c)))
-    return false;
-  return true;
-}
-const DEFAULT_CENTER: [number, number] = [-100.0, 44.4];
-// South Dakota bounding box, padded generously so towns on the state line
-// (Sioux Falls, North Sioux City, Belle Fourche…) can still be centered on
-// screen — the map just can't wander off to other states entirely.
-const SD_BOUNDS: [[number, number], [number, number]] = [
-  [-106.8, 40.9],
-  [-93.7, 47.6],
-];
-
-function toFeatureCollection(restaurants: Restaurant[]): GeoJSON.FeatureCollection {
-  return {
-    type: 'FeatureCollection',
-    features: restaurants.map((r) => ({
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [r.longitude, r.latitude] },
-      properties: {
-        id: r.id,
-        name: r.name,
-        color: getScoreTheme(r.latest_score).markerColor,
-        tier: scoreTier(r.latest_score),
-      },
-    })),
-  };
-}
-
 // One uniform clustered view at every zoom: cluster counts only ever
 // reflect the points inside them (viewport-true), and groups split
 // progressively with each zoom step — no hard city-rollup thresholds.
 
-// Score tier index for cluster aggregation: 0..3 = TIERS order (96+, 90+,
-// 83+, 76+), 4 = below 76, 5 = unscored. Matches TIER_COLORS below.
-function scoreTier(score: number | null): number {
-  if (score == null) return 5;
-  for (let i = 0; i < TIERS.length; i++) {
-    if (score >= TIERS[i].min) return i;
-  }
-  return 5;
-}
-const TIER_COLORS = [...TIERS.map((t) => t.theme.markerColor), '#94a3b8'];
-
-// SVG donut for a cluster: ring segments proportional to each score tier's
-// share (best -> worst), count in the hole. Replaces the flat gray circle.
+// SVG donut for a cluster: ring segments proportional to each result tier's
+// share (score bands best to worst, then no result, in and out of
+// compliance), count in the hole.
 function donutElement(counts: number[], total: number, dark: boolean): HTMLDivElement {
   const r = total >= 500 ? 30 : total >= 100 ? 25 : total >= 10 ? 20 : 16;
   const ring = Math.max(5, Math.round(r * 0.3));
@@ -103,7 +60,7 @@ function donutElement(counts: number[], total: number, dark: boolean): HTMLDivEl
     angle = a1;
     if (frac >= 0.999) {
       segs.push(
-        `<circle cx="${r}" cy="${r}" r="${(r + r0) / 2}" fill="none" stroke="${TIER_COLORS[i]}" stroke-width="${ring}"/>`
+        `<circle cx="${r}" cy="${r}" r="${(r + r0) / 2}" fill="none" stroke="${RESULT_TIER_COLORS[i]}" stroke-width="${ring}"/>`
       );
       continue;
     }
@@ -114,7 +71,7 @@ function donutElement(counts: number[], total: number, dark: boolean): HTMLDivEl
     const y1 = r + mid * Math.sin(a1);
     const large = a1 - a0 > Math.PI ? 1 : 0;
     segs.push(
-      `<path d="M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${mid} ${mid} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="${TIER_COLORS[i]}" stroke-width="${ring}"/>`
+      `<path d="M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${mid} ${mid} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="${RESULT_TIER_COLORS[i]}" stroke-width="${ring}"/>`
     );
   }
   const bg = dark ? '#101a2e' : '#ffffff';
@@ -132,12 +89,18 @@ function donutElement(counts: number[], total: number, dark: boolean): HTMLDivEl
 }
 
 // Survives SPA navigation (e.g. quick view → full report → back), so the map
-// reopens exactly where the user left it instead of resetting statewide.
+// reopens exactly where the user left it instead of resetting to both
+// states. Null until the map has been moved once.
 const savedView: {
-  center: [number, number];
-  zoom: number;
+  center: [number, number] | null;
+  zoom: number | null;
   selectedId: string | null;
-} = { center: DEFAULT_CENTER, zoom: 6.4, selectedId: null };
+} = { center: null, zoom: null, selectedId: null };
+// The location start runs once per page load: not when returning to the map
+// from a report, and not when the map is rebuilt for a color-scheme change.
+let locationStartTried = false;
+// The "Near me" button zooms closer than the start-up move does
+const NEAR_ME_FIT = { maxZoom: 15 };
 
 // Like the camera, the chosen filters survive a trip to a report and back
 let savedFilters: MapFilters = NO_FILTERS;
@@ -263,14 +226,12 @@ export default function MapPage() {
     // User filters (score / critical / category exclusions) apply on top.
     const mappable = index.restaurants
       .filter(isMappable)
-      .filter((r) => passesFilters(r, filters));
+      .filter((r) => passesMapFilters(r, filters, isFavorite));
     byId.current = new Map(index.restaurants.map((r) => [r.id, r]));
     mappableRef.current = mappable;
     setShownCount(mappable.length);
     dataRef.current = toFeatureCollection(mappable);
-    cityBoundsRef.current = new Map(
-      buildCityList(mappable).map((c) => [c.name.toLowerCase(), c])
-    );
+    cityBoundsRef.current = new Map(buildCityList(mappable).map((c) => [c.key, c]));
     syncSources(mapRef.current);
     if (panelRef.current === 'list') refreshInView();
     // Restore the quick view that was open before navigating away
@@ -288,15 +249,24 @@ export default function MapPage() {
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const freshLoad = !locationStartTried;
+    locationStartTried = true;
+    const hasSavedView = savedView.center !== null;
+    let cancelled = false;
+    // True only while the start-up move is in flight: its outcome is never
+    // announced, because the visitor did not press anything.
+    let autoLocating = false;
 
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: dark ? DARK_STYLE : LIGHT_STYLE,
-      center: savedView.center,
-      zoom: savedView.zoom,
-      minZoom: 6,
+      // Resume where the user left off; otherwise open on both states
+      ...(savedView.center && savedView.zoom != null
+        ? { center: savedView.center, zoom: savedView.zoom }
+        : { bounds: COVERAGE_BOUNDS, fitBoundsOptions: { padding: 20 } }),
+      minZoom: MIN_ZOOM,
       maxZoom: 19,
-      maxBounds: SD_BOUNDS,
+      maxBounds: MAX_BOUNDS,
       attributionControl: { compact: true },
     });
     mapRef.current = map;
@@ -304,7 +274,7 @@ export default function MapPage() {
     (window as unknown as { __map: maplibregl.Map }).__map = map;
     map.getCanvas().setAttribute(
       'aria-label',
-      'Map of South Dakota restaurants. Arrow keys pan, plus and minus zoom.'
+      'Map of South Dakota and Wyoming restaurants. Arrow keys pan, plus and minus zoom.'
     );
     // Zoom buttons sit bottom-right so the search and filter bar owns the top
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
@@ -312,13 +282,24 @@ export default function MapPage() {
     // CSS and replaced by the labeled "Near me" button in the toolbar.
     const geolocate = new maplibregl.GeolocateControl({
       positionOptions: { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
-      fitBoundsOptions: { maxZoom: 15 },
+      fitBoundsOptions: NEAR_ME_FIT,
       showAccuracyCircle: true,
     });
     map.addControl(geolocate, 'bottom-right');
     geolocateRef.current = geolocate;
+    const endAutoLocate = () => {
+      autoLocating = false;
+      geolocate.options.fitBoundsOptions = NEAR_ME_FIT;
+    };
+    geolocate.on('geolocate', () => {
+      if (autoLocating) endAutoLocate();
+    });
     // Surface geolocation failures instead of a silently dead button
     geolocate.on('error', (e: GeolocationPositionError) => {
+      if (autoLocating) {
+        endAutoLocate();
+        return;
+      }
       const msg =
         e?.code === 1
           ? 'Location permission is blocked — allow location access for this site and try again.'
@@ -328,8 +309,49 @@ export default function MapPage() {
       noticeRef.current(msg);
     });
     geolocate.on('outofmaxbounds', () => {
-      noticeRef.current("You're outside South Dakota — the map stays within the state.");
+      if (autoLocating) {
+        endAutoLocate();
+        return;
+      }
+      noticeRef.current(OUT_OF_AREA_NOTICE);
     });
+
+    // Open at the visitor's location. The fix is read here first so a
+    // location outside both states leaves the two-state view alone; a fix
+    // inside is handed to the control, which draws the location dot.
+    const startAtLocation = async () => {
+      let permission: LocationPermission = 'unknown';
+      try {
+        permission = (await navigator.permissions.query({ name: 'geolocation' })).state;
+      } catch {
+        /* Permissions API unavailable: asking is still fine */
+      }
+      const go = shouldStartAtLocation({
+        freshLoad,
+        hasSavedView,
+        urlHasTarget: window.location.search.length > 1 || window.location.hash.length > 1,
+        hasGeolocation: 'geolocation' in navigator,
+        permission,
+      });
+      if (!go || cancelled) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const camera = locationStartCamera(pos.coords);
+          if (!camera || cancelled) return;
+          autoLocating = true;
+          geolocate.options.fitBoundsOptions = { maxZoom: camera.zoom };
+          if (!geolocate.trigger()) {
+            // Control not ready: still move, just without the dot
+            endAutoLocate();
+            map.easeTo(camera);
+          }
+        },
+        () => {
+          /* Refused or timed out: stay on both states and say nothing */
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      );
+    };
 
     // Set up restaurants as soon as the style is ready. Waiting for the map's
     // 'load' event would also wait for every base-map tile, so a slow or
@@ -363,10 +385,9 @@ export default function MapPage() {
         cluster: true,
         clusterRadius: 35,
         clusterMaxZoom: 19,
-        clusterProperties: {
-          t0: tierCounter(0), t1: tierCounter(1), t2: tierCounter(2),
-          t3: tierCounter(3), t4: tierCounter(4), t5: tierCounter(5),
-        },
+        clusterProperties: Object.fromEntries(
+          RESULT_TIER_COLORS.map((_, i) => [`t${i}`, tierCounter(i)])
+        ),
       });
       // Text/halo colors for our labels, tuned per basemap
       const labelInk = dark ? '#f1f5f9' : '#1e293b';
@@ -379,7 +400,7 @@ export default function MapPage() {
         filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-color': ['get', 'color'],
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 5, 12, 6, 17, 9],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 4, 6, 5, 12, 6, 17, 9],
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': 2,
         },
@@ -537,9 +558,7 @@ export default function MapPage() {
           seen.add(key);
           if (!pool.has(key)) {
             const total = props.point_count;
-            const counts = [props.t0, props.t1, props.t2, props.t3, props.t4, props.t5].map(
-              (c) => c || 0
-            );
+            const counts = tierCounts(props);
             const el = donutElement(counts, total, dark);
             const coords = (f.geometry as GeoJSON.Point).coordinates as [number, number];
             // The name starts with the text drawn in the ring ("1.1k") so
@@ -598,9 +617,7 @@ export default function MapPage() {
             if (pool.has(key)) continue;
             const el = document.createElement('div');
             el.className = 'dot-proxy';
-            const score =
-              r.latest_score != null ? `Score ${r.latest_score} out of 100` : 'No score published';
-            addMarker(key, el, [r.longitude, r.latitude], `${r.name}, ${r.city}. ${score}.`, () => {
+            addMarker(key, el, [r.longitude, r.latitude], dotLabel(r), () => {
               focusAfterMove = false;
               openerRef.current = el;
               stackRef.current(null);
@@ -679,8 +696,12 @@ export default function MapPage() {
         }
       });
     };
-    if (map.isStyleLoaded()) setUp();
-    else map.once('style.load', setUp);
+    const ready = () => {
+      setUp();
+      void startAtLocation();
+    };
+    if (map.isStyleLoaded()) ready();
+    else map.once('style.load', ready);
 
     // First-load belt and suspenders: once the style settles, make sure
     // every source holds the latest data (fixes the initial-load race that
@@ -696,6 +717,7 @@ export default function MapPage() {
     });
 
     return () => {
+      cancelled = true;
       map.remove();
       mapRef.current = null;
       geolocateRef.current = null;
@@ -717,23 +739,15 @@ export default function MapPage() {
     } else {
       // No trusted pin to fly to — settle for the city footprint if we have
       // one, and let the quick view carry the details.
-      const entry = cityBoundsRef.current.get((r.city ?? '').trim().toLowerCase());
+      const entry = cityBoundsRef.current.get(cityKey(r));
       if (entry) {
         mapRef.current?.fitBounds(entry.bounds, { padding: 70, maxZoom: 14.5, duration: 1200 });
       }
     }
   };
 
-  const filtering =
-    filters.minScore !== 'all' ||
-    filters.noCritical ||
-    filters.favoritesOnly ||
-    filters.excluded.length > 0;
-  const activeFilterCount =
-    (filters.minScore !== 'all' ? 1 : 0) +
-    (filters.noCritical ? 1 : 0) +
-    (filters.favoritesOnly ? 1 : 0) +
-    filters.excluded.length;
+  const activeFilterCount = activeMapFilterCount(filters);
+  const filtering = activeFilterCount > 0;
   const toggleCat = (key: string) =>
     setFilters((f) => ({
       ...f,
@@ -794,7 +808,7 @@ export default function MapPage() {
 
   return (
     <div className="map-page">
-      <h1 className="sr-only">South Dakota restaurant health inspection map</h1>
+      <h1 className="sr-only">South Dakota and Wyoming restaurant health inspection map</h1>
       {showIntro && (
         <div className="map-intro">
           <p>
@@ -878,6 +892,7 @@ export default function MapPage() {
                     </button>
                   ))}
                 </div>
+                {filters.minScore !== 'all' && <p className="legend-note">{NO_SCORE_NOTE}</p>}
               </div>
               <div role="group" aria-labelledby="mf-saved">
                 <div className="mf-label" id="mf-saved">Saved on this device</div>
@@ -903,6 +918,16 @@ export default function MapPage() {
                     onClick={() => setFilters((f) => ({ ...f, noCritical: !f.noCritical }))}
                   >
                     <span aria-hidden="true">⚠</span>Hide places with critical violations
+                  </button>
+                  <button
+                    type="button"
+                    className={`filter-chip${filters.hideOutOfCompliance ? ' active' : ''}`}
+                    aria-pressed={filters.hideOutOfCompliance}
+                    onClick={() =>
+                      setFilters((f) => ({ ...f, hideOutOfCompliance: !f.hideOutOfCompliance }))
+                    }
+                  >
+                    Hide out of compliance
                   </button>
                 </div>
                 <p className="legend-note">{CRITICAL_FILTER_NOTE}</p>
@@ -954,9 +979,24 @@ export default function MapPage() {
                   No score published
                 </li>
               </ul>
+              <div className="mf-label">Wyoming: published result</div>
+              <ul className="legend-list">
+                <li>
+                  <span className="legend-dot" style={{ background: COMPLIANCE_THEMES.in.markerColor }} />
+                  {COMPLIANCE_LABEL.in}
+                </li>
+                <li>
+                  <span className="legend-dot" style={{ background: COMPLIANCE_THEMES.out.markerColor }} />
+                  {COMPLIANCE_LABEL.out}
+                </li>
+              </ul>
+              <p className="legend-note">
+                Wyoming agencies publish no score. The state shows whether a place was in or out of
+                compliance at its latest inspection; places with no published result use the gray dot.
+              </p>
               <p className="legend-note">
                 <b>Dots</b> are single restaurants. <b>Rings</b> group nearby restaurants: the
-                number is how many, and the ring colors show their mix of scores. Select a ring
+                number is how many, and the ring colors show their mix of results. Select a ring
                 to zoom in, or a dot for details.
               </p>
               <p className="legend-note">
@@ -1001,7 +1041,6 @@ export default function MapPage() {
               )}
               <ul className="view-list">
                 {inView.slice(0, listShown).map((r) => {
-                  const theme = getScoreTheme(r.latest_score);
                   return (
                     <li key={r.id}>
                       <button
@@ -1016,14 +1055,9 @@ export default function MapPage() {
                       >
                         <span className="sp-name">
                           {r.name}
-                          <span className="view-city"> · {r.city}</span>
+                          <span className="view-city"> · {r.city}, {r.state}</span>
                         </span>
-                        <span className="sp-score" style={{ background: theme.markerColor, color: theme.onMarker }}>
-                          {r.latest_score ?? <span aria-hidden="true">—</span>}
-                          <span className="sr-only">
-                            {r.latest_score != null ? ' out of 100' : 'No score published'}
-                          </span>
-                        </span>
+                        <ResultPill className="sp-score" score={r.latest_score} compliance={r.latest_compliance} />
                       </button>
                     </li>
                   );

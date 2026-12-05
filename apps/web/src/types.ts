@@ -1,6 +1,9 @@
 // Shapes of the static JSON published by the pipeline
 // (services/data-pipeline/src/lib/store.ts). Mirrors apps/mobile/types/index.ts.
 
+/** The In/Out result an agency publishes instead of a score (Wyoming state portal). */
+export type Compliance = 'in' | 'out';
+
 export interface Restaurant {
   id: string;
   name: string;
@@ -13,6 +16,11 @@ export interface Restaurant {
   longitude: number;
   source: string;
   latest_score: number | null;
+  /**
+   * Latest inspection's official In/Out result. Null when the agency
+   * publishes none; absent on files written before the field existed.
+   */
+  latest_compliance?: Compliance | null;
   latest_inspection_date: string | null;
   average_score: number | null;
   inspection_count: number;
@@ -48,6 +56,8 @@ export interface Violation {
 export interface Inspection {
   date: string; // YYYY-MM-DD
   score: number | null;
+  /** Official In/Out result for this inspection, where the agency publishes one. */
+  compliance?: Compliance | null;
   grade: string | null;
   inspection_type: string | null;
   comments: string;

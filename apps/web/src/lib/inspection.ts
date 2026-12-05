@@ -15,11 +15,15 @@ import type { Inspection, Restaurant, Violation } from '../types';
  *                  "44:02:07:24"). Neither the portal nor the rule publishes a
  *                  severity for these, so none is shown — whatever value an
  *                  older data file may still carry.
+ * - 'wyoming'      Any Wyoming source. Wyoming records cite the rule or the
+ *                  checklist item violated and publish no severity, so none
+ *                  is shown, whatever the code looks like.
  */
-export type SeverityBasis = 'sweeps' | 'scoresheet' | 'portal';
+export type SeverityBasis = 'sweeps' | 'scoresheet' | 'portal' | 'wyoming';
 
 export function severityBasis(source: string, code: string): SeverityBasis {
   if (source === 'sf_sweeps') return 'sweeps';
+  if (source.startsWith('wy_')) return 'wyoming';
   return /^\d{1,2}$/.test(code.trim()) ? 'scoresheet' : 'portal';
 }
 
@@ -30,7 +34,8 @@ export function publishedSeverity(
   v: Pick<Violation, 'severity' | 'code'>,
   source: string
 ): PublishedSeverity {
-  if (severityBasis(source, v.code) === 'portal') return 'not-published';
+  const basis = severityBasis(source, v.code);
+  if (basis === 'portal' || basis === 'wyoming') return 'not-published';
   return v.severity === 'critical' ? 'critical' : 'non-critical';
 }
 
@@ -49,6 +54,7 @@ export const BASIS_SHORT: Record<SeverityBasis, string> = {
   sweeps: 'per city report',
   scoresheet: 'per state scoresheet',
   portal: 'state portal citation',
+  wyoming: 'Wyoming record citation',
 };
 
 export const BASIS_EXPLANATION: Record<SeverityBasis, string> = {
@@ -58,6 +64,8 @@ export const BASIS_EXPLANATION: Record<SeverityBasis, string> = {
     'The state inspection scoresheet marks critical items on the form. We show that mark as published; unmarked items are labeled non-critical.',
   portal:
     'The state portal cites the rule section violated (for example 44:02:07:24) but does not publish a severity, and the rule itself does not rank its sections. We show the citation and the inspector’s notes and do not assign a severity.',
+  wyoming:
+    'Wyoming inspection records cite the rule violated (for example 7-3(a)(b)) but do not publish a severity. We show the citation and the inspector’s notes and do not assign a severity.',
 };
 
 export type Findings =
@@ -133,7 +141,8 @@ export function findingsSentence(f: Findings, ctx: { source?: string; score?: nu
         : `${plural(f.count, 'violation')} recorded on this inspection`;
       const those = split ? 'the itemized ones' : f.count === 1 ? 'it' : 'them';
       if (f.unpublished === f.count) {
-        return `${head}. The state portal does not publish a severity for ${those}.`;
+        const who = ctx.source?.startsWith('wy_') ? 'The official record' : 'The state portal';
+        return `${head}. ${who} does not publish a severity for ${those}.`;
       }
       const marked =
         f.critical === 0
@@ -199,4 +208,4 @@ export const SCORE_VS_CRITICAL =
   'A high score can still include a critical violation. The score reflects the points deducted across the whole inspection; “critical” describes the kind of violation.';
 
 export const CRITICAL_FILTER_NOTE =
-  'Only Sioux Falls reports and state scoresheets mark violations critical. The state portal, the source of most statewide latest inspections, does not publish a severity.';
+  'Only Sioux Falls reports and South Dakota scoresheets mark violations critical. The South Dakota portal, the source of most statewide latest inspections, does not publish a severity, and neither do Wyoming records.';

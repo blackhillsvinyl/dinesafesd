@@ -19,7 +19,7 @@ import { useIsOnWatchlist, useToggleWatchlist } from '../../hooks/useWatchlist';
 import type { Inspection, Violation } from '../../types';
 import ScoreTrendChart from '../../components/violations/ScoreTrendChart';
 import ViolationSummaryCard from '../../components/violations/ViolationSummaryCard';
-import { getScoreColor, isPerfectScore } from '../../utils/scoring';
+import { getScoreColor, getResultTheme, complianceLabel, resultPinText, isPerfectScore } from '../../utils/scoring';
 
 export default function RestaurantDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,7 +48,13 @@ export default function RestaurantDetailScreen() {
   const handleShare = async () => {
     if (!restaurant) return;
     await Share.share({
-      message: `Check out ${restaurant.name} on DineSafeSD — Score: ${restaurant.latest_score ?? 'N/A'}\n${restaurant.address}, ${restaurant.city}, ${restaurant.state}`,
+      message: `Check out ${restaurant.name} on DineSafeSD — ${
+        restaurant.latest_score != null
+          ? `Score: ${restaurant.latest_score}`
+          : restaurant.latest_compliance
+            ? complianceLabel(restaurant.latest_compliance)
+            : 'No score published'
+      }\n${restaurant.address}, ${restaurant.city}, ${restaurant.state}`,
       title: restaurant.name,
     });
   };
@@ -84,7 +90,12 @@ export default function RestaurantDetailScreen() {
   return (
     <ScrollView style={styles.container}>
       {/* Colored header band */}
-      <View style={[styles.headerBand, { backgroundColor: getScoreColor(restaurant.latest_score ?? null) }]} />
+      <View
+        style={[
+          styles.headerBand,
+          { backgroundColor: getResultTheme(restaurant.latest_score ?? null, restaurant.latest_compliance).markerColor },
+        ]}
+      />
 
       {/* Header */}
       <View style={styles.header}>
@@ -154,17 +165,23 @@ export default function RestaurantDetailScreen() {
         <View
           style={[
             styles.scoreBadge,
-            { backgroundColor: getScoreColor(restaurant.latest_score ?? null) },
+            { backgroundColor: getResultTheme(restaurant.latest_score ?? null, restaurant.latest_compliance).markerColor },
           ]}
         >
           <Text style={styles.scoreNumber}>
-            {restaurant.latest_score ?? '?'}
+            {resultPinText(restaurant.latest_score ?? null, restaurant.latest_compliance)}
           </Text>
           {isPerfectScore(restaurant.latest_score ?? null) && (
             <Text style={styles.starBadge}>{'\u2605'} Perfect</Text>
           )}
           {!isPerfectScore(restaurant.latest_score ?? null) && (
-            <Text style={styles.scoreLabel}>Current Score</Text>
+            <Text style={styles.scoreLabel}>
+              {restaurant.latest_score != null
+                ? 'Current Score'
+                : restaurant.latest_compliance
+                  ? complianceLabel(restaurant.latest_compliance)
+                  : 'No score published'}
+            </Text>
           )}
         </View>
         {restaurant.latest_inspection_date && (
@@ -236,10 +253,10 @@ function InspectionItem({
         <View
           style={[
             itemStyles.scoreBadge,
-            { backgroundColor: getScoreColor(inspection.score ?? null) },
+            { backgroundColor: getResultTheme(inspection.score ?? null, inspection.compliance).markerColor },
           ]}
         >
-          <Text style={itemStyles.score}>{inspection.score ?? '?'}</Text>
+          <Text style={itemStyles.score}>{resultPinText(inspection.score ?? null, inspection.compliance)}</Text>
         </View>
       </View>
 

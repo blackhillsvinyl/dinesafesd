@@ -1,11 +1,17 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { buildSearchIndex, rankRestaurants, normalize } from '../lib/search';
-import { getScoreTheme } from '../scoring';
+import { buildSearchIndex, cityKey, rankRestaurants, normalize } from '../lib/search';
+import { resultTheme, rowResult } from '../lib/compliance';
 import type { Restaurant } from '../types';
 
 export interface CityEntry {
+  /** cityKey() for a city; the ZIP itself for a ZIP area. */
+  key: string;
   name: string;
+  /** Two-letter state; empty for a ZIP area. */
+  state: string;
+  /** "City, ST" or "ZIP 57701". */
+  label: string;
   count: number;
   bounds: [[number, number], [number, number]]; // [[w,s],[e,n]]
 }
@@ -20,25 +26,45 @@ function percentile(sorted: number[], p: number): number {
 // Bounds are percentile-trimmed so a single mis-geocoded outlier can't
 // stretch a city's box across half the state.
 export function buildCityList(restaurants: Restaurant[]): CityEntry[] {
-  const acc = new Map<string, { name: string; lats: number[]; lngs: number[] }>();
+  interface Acc {
+    key: string;
+    name: string;
+    state: string;
+    lower: string;
+    lats: number[];
+    lngs: number[];
+  }
+  const acc = new Map<string, Acc>();
   for (const r of restaurants) {
     const name = (r.city ?? '').trim();
     if (!name || /\d/.test(name) || name.length > 30) continue;
-    const key = name.toLowerCase();
+    const key = cityKey(r);
     const c = acc.get(key);
     if (c) {
       c.lats.push(r.latitude);
       c.lngs.push(r.longitude);
     } else {
-      acc.set(key, { name, lats: [r.latitude], lngs: [r.longitude] });
+      acc.set(key, {
+        key,
+        name,
+        state: (r.state ?? '').trim().toUpperCase() || 'SD',
+        lower: name.toLowerCase(),
+        lats: [r.latitude],
+        lngs: [r.longitude],
+      });
     }
   }
 
   // Fold address fragments that leaked into the city field ("ST STE B Rapid
-  // City") into the real city they end with.
+  // City") into the real city they end with — within the same state only.
   for (const [key, c] of acc) {
     for (const [otherKey, other] of acc) {
-      if (key !== otherKey && key.endsWith(' ' + otherKey) && other.lats.length > c.lats.length * 5) {
+      if (
+        key !== otherKey &&
+        c.state === other.state &&
+        c.lower.endsWith(' ' + other.lower) &&
+        other.lats.length > c.lats.length * 5
+      ) {
         other.lats.push(...c.lats);
         other.lngs.push(...c.lngs);
         acc.delete(key);
@@ -50,7 +76,12 @@ export function buildCityList(restaurants: Restaurant[]): CityEntry[] {
   for (const [key, c] of acc) {
     if (c.lats.length === 1) {
       for (const [otherKey, other] of acc) {
-        if (key !== otherKey && otherKey.endsWith(key) && other.lats.length > 3) {
+        if (
+          key !== otherKey &&
+          c.state === other.state &&
+          other.lower.endsWith(c.lower) &&
+          other.lats.length > 3
+        ) {
           acc.delete(key);
           break;
         }
@@ -65,7 +96,10 @@ export function buildCityList(restaurants: Restaurant[]): CityEntry[] {
       const lngs = [...c.lngs].sort((x, y) => x - y);
       const pad = 0.004;
       return {
+        key: c.key,
         name: c.name,
+        state: c.state,
+        label: `${c.name}, ${c.state}`,
         count: c.lats.length,
         bounds: [
           [percentile(lngs, 0.05) - pad, percentile(lats, 0.05) - pad],
@@ -136,7 +170,10 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
       const lngs = e.lngs.sort((a, b) => a - b);
       const pad = 0.004;
       entries.push({
+        key: zip,
         name: zip,
+        state: '',
+        label: `ZIP ${zip}`,
         count: lats.length,
         bounds: [
           [percentile(lngs, 0.05) - pad, percentile(lats, 0.05) - pad],
@@ -153,16 +190,16 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
     const out: Option[] = [];
     if (/^\d{3,5}$/.test(q)) {
       for (const z of zips.filter((z) => z.name.startsWith(q)).slice(0, 3)) {
-        out.push({ kind: 'area', id: `zip-${z.name}`, label: `ZIP ${z.name}`, detail: `${z.count} on map`, entry: z });
+        out.push({ kind: 'area', id: `zip-${z.name}`, label: z.label, detail: `${z.count} on map`, entry: z });
       }
     }
     for (const c of cities.filter((c) => normalize(c.name).includes(q)).slice(0, 3)) {
-      out.push({ kind: 'area', id: `city-${c.name}`, label: c.name, detail: `${c.count} restaurants`, entry: c });
+      out.push({ kind: 'area', id: `city-${c.key}`, label: c.label, detail: `${c.count} restaurants`, entry: c });
     }
     if (q.length >= 2) {
       const matches = rankRestaurants(searchIndex, query);
       for (const r of matches.slice(0, RESTAURANT_SUGGESTIONS)) {
-        out.push({ kind: 'restaurant', id: `r-${r.id}`, label: r.name, detail: r.city, restaurant: r });
+        out.push({ kind: 'restaurant', id: `r-${r.id}`, label: r.name, detail: `${r.city}, ${r.state}`, restaurant: r });
       }
       if (matches.length > RESTAURANT_SUGGESTIONS) {
         out.push({
@@ -281,7 +318,7 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
                 <span
                   className="cs-dot"
                   aria-hidden="true"
-                  style={{ background: getScoreTheme(o.restaurant.latest_score).markerColor }}
+                  style={{ background: resultTheme(rowResult(o.restaurant)).markerColor }}
                 />
               )}
               <span className="cs-name">{o.label}</span>

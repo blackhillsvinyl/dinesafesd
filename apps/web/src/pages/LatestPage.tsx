@@ -6,6 +6,7 @@ import { fetchIndex } from '../lib/api';
 import { buildCityOptions, inCity } from '../lib/search';
 import { SCORE_BANDS, getScoreTheme } from '../scoring';
 import { useSavedVersion } from '../lib/saved';
+import { NO_SCORE_NOTE, matchesScoreBand } from '../lib/filters';
 import ResultCard from '../components/ResultCard';
 import LoadError, { SourceNotices } from '../components/LoadError';
 import { sourceNotices } from '../lib/sourceHealth';
@@ -51,7 +52,7 @@ export default function LatestPage() {
   }, []);
 
   const cities = useMemo(() => buildCityOptions(index?.restaurants ?? [], 1), [index]);
-  const cityName = cities.find((c) => c.key === city)?.name ?? null;
+  const cityName = cities.find((c) => c.key === city)?.label ?? null;
 
   const { days, total } = useMemo(() => {
     if (!index) return { days: [], total: 0 };
@@ -59,8 +60,7 @@ export default function LatestPage() {
       (r) =>
         r.latest_inspection_date &&
         (!city || inCity(r, city)) &&
-        // same band lookup the map and legend use, so the filter can't drift
-        (!tier || getScoreTheme(r.latest_score) === tier.theme)
+        matchesScoreBand(r.latest_score, tier)
     );
     dated.sort((a, b) =>
       (b.latest_inspection_date ?? '').localeCompare(a.latest_inspection_date ?? '')
@@ -78,7 +78,7 @@ export default function LatestPage() {
   const shown = Math.min(total, FEED_SIZE);
   const where =
     (tier ? (tier.key === 'none' ? ' with no score published' : ` scoring ${tier.label}`) : '') +
-    (cityName ? ` in ${cityName}` : ' across South Dakota');
+    (cityName ? ` in ${cityName}` : ' across South Dakota and Wyoming');
 
   return (
     <div className="page">
@@ -107,7 +107,7 @@ export default function LatestPage() {
             <option value="">All cities</option>
             {cities.map((c) => (
               <option key={c.key} value={c.key}>
-                {c.name} ({c.count})
+                {c.label} ({c.count})
               </option>
             ))}
           </select>
@@ -133,6 +133,7 @@ export default function LatestPage() {
           </button>
         )}
       </div>
+      {tier && tier.key !== 'none' && <p className="legend-note">{NO_SCORE_NOTE}</p>}
 
       <p className="result-count" role="status">
         {isFetching && !index

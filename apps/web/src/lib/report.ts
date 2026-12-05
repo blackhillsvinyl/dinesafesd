@@ -5,12 +5,12 @@ import type { Restaurant } from '../types';
 const REPORT_TO = 'support@dinesafesd.com';
 
 export function locationReportMailto(
-  r: Pick<Restaurant, 'id' | 'name' | 'address' | 'city' | 'latitude' | 'longitude'>
+  r: Pick<Restaurant, 'id' | 'name' | 'address' | 'city' | 'state' | 'latitude' | 'longitude'>
 ): string {
   const subject = `DineSafeSD wrong location: ${r.name}`;
   const body = [
     `Restaurant: ${r.name}`,
-    `Address: ${r.address}, ${r.city}, SD`,
+    `Address: ${r.address}, ${r.city}, ${r.state}`,
     `Record: ${r.id}`,
     `Current pin: ${r.latitude?.toFixed(6)}, ${r.longitude?.toFixed(6)}`,
     '',

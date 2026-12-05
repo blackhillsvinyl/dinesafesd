@@ -70,7 +70,7 @@ function Placeholder({ heading, text }: { heading: string; text: string }) {
 }
 
 const HEADINGS: Record<string, string> = {
-  '/': 'South Dakota restaurant health inspections',
+  '/': 'South Dakota and Wyoming restaurant health inspections',
   '/search': 'Search restaurants',
   '/latest': 'Latest reports',
   '/about': 'About DineSafeSD',

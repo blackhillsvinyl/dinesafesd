@@ -58,7 +58,7 @@ export default function DiscoverScreen() {
         {/* Page header */}
         <View style={styles.pageHeader}>
           <Text style={styles.pageTitle}>Discover</Text>
-          <Text style={styles.pageSubtitle}>South Dakota food safety intelligence</Text>
+          <Text style={styles.pageSubtitle}>South Dakota and Wyoming food safety intelligence</Text>
         </View>
 
         {/* Code Red */}

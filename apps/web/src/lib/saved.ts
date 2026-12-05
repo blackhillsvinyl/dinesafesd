@@ -63,6 +63,8 @@ export function useSavedVersion(): number {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
+    () => version,
+    // Same value outside a browser (tests, prerender): nothing is saved there
     () => version
   );
 }

@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
-import { getScoreTheme } from '../scoring';
 import { categoryVisual } from '../violationCategories';
 import { isFavorite, hasNewReport } from '../lib/saved';
 import { latestStatus, latestStatusLabel } from '../lib/inspection';
 import { restaurantPath } from '../lib/meta';
 import TrendCue from './TrendCue';
+import ResultPill from './ResultPill';
 import type { Restaurant } from '../types';
 
 interface Props {
@@ -18,7 +18,6 @@ interface Props {
 
 /** One restaurant in a result list: name, address, what the latest inspection recorded, score. */
 export default function ResultCard({ restaurant: r, chips = false, date = false }: Props) {
-  const theme = getScoreTheme(r.latest_score);
   const status = latestStatus(r);
   return (
     <Link to={restaurantPath(r.id)} className="result-card">
@@ -69,10 +68,7 @@ export default function ResultCard({ restaurant: r, chips = false, date = false 
           violationHistory={r.violation_history}
         />
       </div>
-      <div className="score-pill" style={{ background: theme.markerColor, color: theme.onMarker }}>
-        {r.latest_score ?? <span aria-hidden="true">—</span>}
-        <span className="sr-only">{r.latest_score != null ? ' out of 100' : 'No score published'}</span>
-      </div>
+      <ResultPill className="score-pill" score={r.latest_score} compliance={r.latest_compliance} />
     </Link>
   );
 }
