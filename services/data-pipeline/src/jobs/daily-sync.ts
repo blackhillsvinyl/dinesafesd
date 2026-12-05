@@ -1,11 +1,13 @@
 import 'dotenv/config';
 import { store } from '../lib/store.js';
-import { SDDOHSource } from '../sources/sd-doh.js';
+import { SafeFoodPortalSource } from '../sources/safefood-portal.js';
+import { SD_PORTAL, WY_PORTAL, type PortalConfig } from '../sources/portal-configs.js';
 import { syncSiouxFalls, sweepsRunRecord } from './sync-sioux-falls.js';
 import { dohRunRecord } from '../lib/run-record.js';
+import { takeState } from '../lib/portal-parsing.js';
 
 /**
- * Daily sync of all South Dakota sources.
+ * Daily sync of one state's sources (`--state=sd` by default, or `--state=wy`).
  *
  * Runs each source independently — one failing doesn't abort the other —
  * records each source's outcome in index.json (success, partial, or failure;
@@ -13,28 +15,28 @@ import { dohRunRecord } from '../lib/run-record.js';
  * store, and exits non-zero unless every source fully succeeded.
  */
 
-async function runSDDOH(full: boolean): Promise<boolean> {
-  let pipeline: SDDOHSource;
+async function runPortal(portal: PortalConfig, full: boolean): Promise<boolean> {
+  let pipeline: SafeFoodPortalSource;
   if (full) {
-    console.log('\n========== SD DOH (statewide, full history) ==========');
-    pipeline = new SDDOHSource({ mode: 'full' });
+    console.log(`\n========== ${portal.agency} (statewide, full history) ==========`);
+    pipeline = new SafeFoodPortalSource({ mode: 'full' }, portal);
   } else {
-    console.log('\n========== SD DOH (statewide, last 7 days) ==========');
+    console.log(`\n========== ${portal.agency} (statewide, last 7 days) ==========`);
     const endDate = new Date();
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - 7);
-    pipeline = new SDDOHSource({ mode: 'incremental', dateRange: { start: startDate, end: endDate } });
+    pipeline = new SafeFoodPortalSource({ mode: 'incremental', dateRange: { start: startDate, end: endDate } }, portal);
   }
 
   try {
     await pipeline.initialize();
     const failed = await pipeline.syncAll();
     const run = dohRunRecord(pipeline.getStats(), failed);
-    store.recordRun('sd_doh', run);
+    store.recordRun(portal.sourceId, run);
     return run.status === 'success';
   } catch (error) {
-    console.error('SD DOH sync failed:', error);
-    store.recordRun('sd_doh', {
+    console.error(`${portal.agency} sync failed:`, error);
+    store.recordRun(portal.sourceId, {
       status: 'failure',
       restaurants_upserted: null,
       inspections_upserted: null,
@@ -67,23 +69,28 @@ async function runSweeps(allDetails: boolean): Promise<boolean> {
 }
 
 async function main() {
-  // `--full`: statewide full-history SD DOH + refetch every SWEEPS detail page.
-  const full = process.argv.includes('--full');
-  const allDetails = full || process.argv.includes('--all-details');
-  console.log('Starting ' + (full ? 'FULL' : 'daily') + ' SD sync at ' + new Date().toISOString());
+  const { state, rest } = takeState(process.argv.slice(2));
+  // `--full`: statewide full history (and, for SD, every SWEEPS detail page).
+  const full = rest.includes('--full');
+  const allDetails = full || rest.includes('--all-details');
+  console.log('Starting ' + (full ? 'FULL' : 'daily') + ' ' + state.toUpperCase() + ' sync at ' + new Date().toISOString());
 
-  const sdOk = await runSDDOH(full);
-  const sfOk = await runSweeps(allDetails);
+  const results: Array<[string, boolean]> = [];
+  if (state === 'wy') {
+    results.push([WY_PORTAL.agency, await runPortal(WY_PORTAL, full)]);
+  } else {
+    results.push(['SD DOH', await runPortal(SD_PORTAL, full)]);
+    results.push(['Sioux Falls SWEEPS', await runSweeps(allDetails)]);
+  }
 
   const { restaurantsWritten } = store.save();
 
   console.log('\n========== DAILY SYNC RESULT ==========');
-  console.log('SD DOH: ' + (sdOk ? 'success' : 'INCOMPLETE OR FAILED'));
-  console.log('Sioux Falls SWEEPS: ' + (sfOk ? 'success' : 'INCOMPLETE OR FAILED'));
+  for (const [name, ok] of results) console.log(name + ': ' + (ok ? 'success' : 'INCOMPLETE OR FAILED'));
   console.log('Restaurant files written: ' + restaurantsWritten);
   console.log('Finished at ' + new Date().toISOString());
 
-  if (!sdOk || !sfOk) process.exit(1);
+  if (results.some(([, ok]) => !ok)) process.exit(1);
 }
 
 main();

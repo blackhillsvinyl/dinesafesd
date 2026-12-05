@@ -1,6 +1,7 @@
 /**
- * Run record for an SD DOH pass: partial when any county, or any single
- * establishment (or its violations or history), could not be read.
+ * Run record for a state-portal pass (SD DOH, Wyoming WDA): partial when any
+ * county, or any single establishment (or its violations, history or
+ * classification), could not be read.
  */
 export function dohRunRecord(
   stats: { restaurants: number; inspections: number },

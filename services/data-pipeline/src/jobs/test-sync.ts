@@ -1,17 +1,20 @@
 import 'dotenv/config';
-import { SDDOHSource } from '../sources/sd-doh.js';
+import { SafeFoodPortalSource } from '../sources/safefood-portal.js';
+import { portalForState } from '../sources/portal-configs.js';
 import { store } from '../lib/store.js';
 import { dohRunComplete } from '../lib/run-record.js';
+import { takeState } from '../lib/portal-parsing.js';
 
 async function main() {
-  console.log('Starting TEST sync (single county)...');
+  const { state } = takeState(process.argv.slice(2));
+  console.log(`Starting TEST sync (single ${state.toUpperCase()} county)...`);
   console.log(`Started at: ${new Date().toISOString()}`);
 
-  // Just sync one county for testing
-  const pipeline = new SDDOHSource({
-    mode: 'full',
-    counties: ['Minnehaha'], // Sioux Falls county - most establishments
-  });
+  // One county: SD's largest; Wyoming's smallest that still has every row type
+  const pipeline = new SafeFoodPortalSource(
+    { mode: 'full', counties: [state === 'wy' ? 'Niobrara' : 'Minnehaha'] },
+    portalForState(state)
+  );
 
   try {
     await pipeline.initialize();
