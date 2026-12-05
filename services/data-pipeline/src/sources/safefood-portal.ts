@@ -10,9 +10,11 @@ import {
   portalExternalId,
   portalViolationCount,
   splitPortalAddress,
+  yearWindows,
   type Compliance,
 } from '../lib/portal-parsing.js';
 import { SD_PORTAL, type PortalConfig } from './portal-configs.js';
+import { classifyReportText, reportText } from './report-classifier.js';
 
 export interface SourceConfig {
   mode: 'full' | 'incremental' | 'backfill-scores' | 'zip-harvest';
@@ -77,7 +79,7 @@ export class SafeFoodPortalSource {
   private page: Page | null = null;
   private config: SourceConfig;
   private portal: PortalConfig;
-  private stats = { restaurants: 0, inspections: 0, violations: 0, reportsNotOffered: 0 };
+  private stats = { restaurants: 0, inspections: 0, violations: 0, reportsNotOffered: 0, heldBack: 0 };
   // Records the run could not fully read (a whole establishment, or its
   // violations or history). The run carries on, but is not a success.
   private failedRecords: string[] = [];
@@ -92,7 +94,7 @@ export class SafeFoodPortalSource {
     this.portal = portal;
   }
 
-  getStats(): { restaurants: number; inspections: number; violations: number; reportsNotOffered: number } {
+  getStats(): { restaurants: number; inspections: number; violations: number; reportsNotOffered: number; heldBack: number } {
     return { ...this.stats };
   }
 
@@ -133,7 +135,7 @@ export class SafeFoodPortalSource {
         attempts++;
         try {
           console.log(`\n[${i + 1}/${counties.length}] Syncing county: ${county}${attempts > 1 ? ' (retry)' : ''}`);
-          await this.syncByCounty(county);
+          await this.syncCounty(county);
           ok = true;
           consecutiveTimeouts = 0;
         } catch (error) {
@@ -179,10 +181,30 @@ export class SafeFoodPortalSource {
     console.log(`Restaurants: ${this.stats.restaurants}`);
     console.log(`Inspections: ${this.stats.inspections}`);
     console.log(`Violations: ${this.stats.violations}`);
+    if (this.stats.heldBack) console.log(`Held back (not yet confirmed as food): ${this.stats.heldBack}`);
     if (this.failedRecords.length) {
       console.error(`\nRECORDS NOT FULLY READ (${this.failedRecords.length}): ${this.failedRecords.slice(0, 20).join('; ')}`);
     }
     return { failedCounties, failedRecords: [...this.failedRecords] };
+  }
+
+  /**
+   * Read one county. Most portals take a county-only search; where the
+   * portal rejects that, full history is read in one-year windows. The date
+   * filter matches each establishment's most recent inspection, so every
+   * establishment falls in exactly one window, with its history attached.
+   */
+  private async syncCounty(county: string): Promise<void> {
+    if (!this.portal.requireDateRangeWithCounty || this.config.mode === 'incremental') {
+      await this.syncByCounty(county);
+      return;
+    }
+    const windows = yearWindows(this.portal.firstYear, new Date());
+    for (let i = 0; i < windows.length; i++) {
+      console.log(`  Window ${this.formatDate(windows[i].start)} - ${this.formatDate(windows[i].end)}`);
+      await this.syncByCounty(county, windows[i]);
+      if (i < windows.length - 1) await randomDelay(THROTTLE.betweenPages);
+    }
   }
 
   async syncByCounty(county: string, rangeOverride?: { start: Date; end: Date }): Promise<void> {
@@ -533,6 +555,49 @@ export class SafeFoodPortalSource {
     });
   }
 
+  /**
+   * Is this establishment food service? Decided once from a report PDF and
+   * remembered. Anything not yet decided is held back: an unreadable report
+   * is a recorded failure (the run is partial), a report the portal does not
+   * offer is only counted.
+   */
+  private async isFood(externalId: string, establishment: EstablishmentResult): Promise<boolean> {
+    const known = store.getClassification(externalId);
+    if (known) return known.kind === 'food';
+
+    const holdBack = (why: string, failure: boolean) => {
+      this.stats.heldBack++;
+      if (failure) this.recordFailure(establishment.name, 'classification', why);
+      else console.log(`  Held back ${establishment.name}: ${why}`);
+      return false;
+    };
+
+    if (!establishment.reportButtonId) return holdBack('no report is offered to classify it from', false);
+    let fetched: PdfFetch;
+    try {
+      fetched = await this.fetchPdfViaPostback(establishment.reportButtonId);
+    } catch (e) {
+      return holdBack(String(e).slice(0, 120), true);
+    }
+    if (fetched.kind === 'not-offered') return holdBack('the portal offers no report PDF', false);
+    if (fetched.kind === 'failed') return holdBack(fetched.reason, true);
+
+    let classification;
+    try {
+      classification = classifyReportText(await reportText(fetched.buffer));
+    } catch (e) {
+      return holdBack('report PDF could not be parsed: ' + String(e).slice(0, 100), true);
+    }
+    if (!classification) return holdBack('report PDF had no readable text', true);
+
+    store.setClassification(externalId, classification);
+    await randomDelay(THROTTLE.afterViolationModal);
+    if (classification.kind !== 'food') {
+      console.log(`  Skipping non-food establishment ${establishment.name} (${classification.title})`);
+    }
+    return classification.kind === 'food';
+  }
+
   private async processEstablishment(
     establishment: EstablishmentResult,
     county: string
@@ -543,6 +608,10 @@ export class SafeFoodPortalSource {
 
     // Generate external ID for deduplication
     const externalId = this.generateExternalId(establishment);
+
+    // Portals with no classification filter mix in non-food establishments;
+    // only those confirmed as food from a report are stored.
+    if (this.portal.classifyFromReport && !(await this.isFood(externalId, establishment))) return;
 
     // Locate the restaurant via the USPS-validated pipeline. Never downgrade:
     // an existing rooftop/address-precision coordinate for the same source

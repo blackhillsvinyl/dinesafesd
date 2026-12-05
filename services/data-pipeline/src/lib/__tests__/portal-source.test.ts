@@ -131,4 +131,37 @@ describe('config-driven portal source', () => {
       inspection_type: 'Routine',
     });
   });
+
+  it('Wyoming full history walks one-year windows from this year back to 2015', async () => {
+    const { SafeFoodPortalSource } = await import('../../sources/safefood-portal');
+    const { WY_PORTAL } = await import('../../sources/portal-configs');
+    const source = new SafeFoodPortalSource({ mode: 'full', counties: ['Niobrara'] }, WY_PORTAL);
+    const s = source as unknown as Record<string, unknown>;
+    const page = stubPage();
+    s.page = page;
+    s.extractEstablishments = async () => [];
+    s.goToNextPage = async () => false;
+    const failed = await source.syncAll();
+
+    const thisYear = new Date().getFullYear();
+    const years = thisYear - 2015 + 1;
+    expect(failed.failedCounties).toEqual([]);
+    expect(page.typed).toHaveLength(years * 2); // a start and an end date per window
+    expect(page.typed[0]).toBe(`1/1/${thisYear}`); // newest first
+    expect(page.typed[page.typed.length - 2]).toBe('1/1/2015');
+    expect(page.typed[page.typed.length - 1]).toBe('12/31/2015');
+  });
+
+  it('SD full history is still one search with no dates', async () => {
+    const { SDDOHSource } = await import('../../sources/sd-doh');
+    const source = new SDDOHSource({ mode: 'full', counties: ['Hughes'] });
+    const s = source as unknown as Record<string, unknown>;
+    const page = stubPage();
+    s.page = page;
+    s.extractEstablishments = async () => [];
+    s.goToNextPage = async () => false;
+    await source.syncAll();
+    expect(page.typed).toEqual([]);
+    expect(page.visited).toHaveLength(1);
+  });
 });
