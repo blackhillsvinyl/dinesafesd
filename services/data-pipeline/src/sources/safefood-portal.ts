@@ -6,9 +6,11 @@ import { normalizeStreet } from '../lib/address.js';
 import { standardizeAddress } from '../lib/usps.js';
 import {
   parsePastRow,
+  parseRecordTotal,
   parseResultCell,
   portalExternalId,
   portalViolationCount,
+  resultsShortfall,
   splitPortalAddress,
   yearWindows,
   type Compliance,
@@ -283,6 +285,13 @@ export class SafeFoodPortalSource {
       ),
     ]);
 
+    // The race above can settle while the response is still streaming in: the
+    // first rows are in the document before the rest. Reading then yields a
+    // short list that looks complete, so wait for the whole document.
+    await this.page.waitForFunction(() => document.readyState === 'complete', {
+      timeout: this.portal.searchTimeoutMs,
+    });
+
     // Check for results table
     const hasResults = await this.page.$(SELECTORS.resultsTable);
     if (!hasResults) {
@@ -304,6 +313,16 @@ export class SafeFoodPortalSource {
       return;
     }
 
+    // The portal states how many establishments it found; what we read across
+    // all pages is checked against it below.
+    const statedTotal = parseRecordTotal(
+      await this.page.evaluate((panelSel: string) => {
+        const panel = document.querySelector(panelSel) as HTMLElement | null;
+        return panel ? panel.innerText || panel.textContent || '' : '';
+      }, SELECTORS.resultsPanel)
+    );
+    let rowsRead = 0;
+
     // Process all pages of results
     let pageNum = 1;
     let hasNextPage = true;
@@ -312,6 +331,7 @@ export class SafeFoodPortalSource {
       console.log(`  Processing page ${pageNum}...`);
       const establishments = await this.extractEstablishments();
       console.log(`  Found ${establishments.length} establishments on page ${pageNum}`);
+      rowsRead += establishments.length;
 
       for (let j = 0; j < establishments.length; j++) {
         try {
@@ -341,6 +361,11 @@ export class SafeFoodPortalSource {
       hasNextPage = await this.goToNextPage(pageNum);
       pageNum++;
     }
+
+    // An incomplete read fails the county (it is retried, then reported),
+    // rather than passing as a short but successful one.
+    const shortfall = resultsShortfall(statedTotal, rowsRead);
+    if (shortfall) throw new Error(`County "${county}": ${shortfall}`);
   }
 
   private async goToNextPage(currentPage: number): Promise<boolean> {

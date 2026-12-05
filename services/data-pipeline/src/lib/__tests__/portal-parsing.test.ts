@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   parsePastRow,
+  parseRecordTotal,
+  resultsShortfall,
   parseResultCell,
   portalExternalId,
   portalViolationCount,
@@ -162,5 +164,21 @@ describe('portal configs', () => {
   it('portalForState picks the config', () => {
     expect(portalForState('wy')).toBe(WY_PORTAL);
     expect(portalForState('sd')).toBe(SD_PORTAL);
+  });
+});
+
+describe('stated record total', () => {
+  it('reads the total the portal prints', () => {
+    expect(parseRecordTotal('Name / Address\n...\n9 record(s) found.')).toBe(9);
+    expect(parseRecordTotal('1,204 record(s) found.')).toBe(1204);
+  });
+  it('no total in the text is unknown', () => {
+    expect(parseRecordTotal('No records found')).toBeNull();
+    expect(parseRecordTotal(null)).toBeNull();
+  });
+  it('fewer rows than the stated total is a shortfall, never a short list', () => {
+    expect(resultsShortfall(9, 2)).toBe('the portal reported 9 record(s) but 2 were read');
+    expect(resultsShortfall(9, 9)).toBeNull();
+    expect(resultsShortfall(null, 2)).toBeNull();
   });
 });

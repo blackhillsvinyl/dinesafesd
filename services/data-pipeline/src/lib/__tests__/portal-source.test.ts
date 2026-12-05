@@ -164,4 +164,26 @@ describe('config-driven portal source', () => {
     expect(page.typed).toEqual([]);
     expect(page.visited).toHaveLength(1);
   });
+
+  it('reading fewer establishments than the portal reports fails the county', async () => {
+    const { SDDOHSource } = await import('../../sources/sd-doh');
+    const source = new SDDOHSource({ mode: 'full', counties: ['Jones'] });
+    const s = source as unknown as Record<string, unknown>;
+    const page = stubPage();
+    // The results panel states nine records...
+    // (the panel is consulted twice per search: "no records?" then its text)
+    let panelReads = 0;
+    page.evaluate = async (_fn: unknown, ...args: unknown[]) => {
+      if (args[0] === COUNTY_SELECT) return '3279';
+      if (args[0] === '#MainContent_pnlResults') return ++panelReads % 2 === 0 ? '9 record(s) found.' : false;
+      return false;
+    };
+    s.page = page;
+    // ...but only two rows were in the document when it was read
+    s.extractEstablishments = async () => [wyEstablishment, wyEstablishment];
+    s.processEstablishment = async () => undefined;
+    s.goToNextPage = async () => false;
+    const failed = await source.syncAll();
+    expect(failed.failedCounties).toEqual(['Jones']);
+  });
 });

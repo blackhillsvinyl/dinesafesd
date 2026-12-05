@@ -143,3 +143,23 @@ export function takeState(argv: string[]): { state: 'sd' | 'wy'; rest: string[] 
   if (value !== 'sd' && value !== 'wy') throw new Error(`Unknown state "${value}" (expected sd or wy)`);
   return { state: value, rest };
 }
+
+/**
+ * The total the portal states above its results ("9 record(s) found.").
+ * null when the text carries no total.
+ */
+export function parseRecordTotal(panelText: unknown): number | null {
+  if (typeof panelText !== 'string') return null;
+  const m = panelText.match(/(\d[\d,]*)\s+record\(s\)\s+found/i);
+  return m ? parseInt(m[1].replace(/,/g, ''), 10) : null;
+}
+
+/**
+ * Did we read as many establishments as the portal said it found? A results
+ * page read before it finished loading yields fewer rows than the stated
+ * total; that is an unread page, not a short list. No stated total = no check.
+ */
+export function resultsShortfall(stated: number | null, read: number): string | null {
+  if (stated === null || stated === read) return null;
+  return `the portal reported ${stated} record(s) but ${read} were read`;
+}
