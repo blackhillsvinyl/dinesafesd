@@ -353,12 +353,28 @@ class Store {
       if (fields.inspection_type) inspection.inspection_type = fields.inspection_type;
       if (fields.comments) inspection.comments = fields.comments;
       if (fields.violationCount !== undefined && fields.violationCount !== null) {
-        inspection.violation_count = fields.violationCount;
+        // The Wyoming portal can list two inspections of one establishment on
+        // the same day, one in and one out of compliance. They share this
+        // record, so a zero that belongs to the in-compliance one must not
+        // stand for a day that also has an out-of-compliance one.
+        const zeroFromInRecord = fields.violationCount === 0 && fields.compliance === 'in';
+        if (!(zeroFromInRecord && inspection.compliance === 'out')) {
+          inspection.violation_count = fields.violationCount;
+        }
+      } else if (
+        fields.compliance === 'out' &&
+        inspection.compliance === 'in' &&
+        inspection.violation_count === 0 &&
+        inspection.violations.length === 0
+      ) {
+        // Same case, other order: the zero was recorded first
+        inspection.violation_count = null;
       }
     }
-    // Only ever set, never cleared: a pass that carries no result must not
-    // erase one already read.
-    if (fields.compliance) inspection.compliance = fields.compliance;
+    // Compliance is only ever set, never cleared: a pass that carries no
+    // result must not erase one already read. Where one day has both an in
+    // and an out result, out is kept, whichever arrives first.
+    if (fields.compliance && inspection.compliance !== 'out') inspection.compliance = fields.compliance;
 
     this.dirty.add(restaurantId);
     return { restaurantId, date: fields.date };

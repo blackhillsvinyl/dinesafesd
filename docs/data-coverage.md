@@ -31,6 +31,19 @@ The state portal publishes routine inspections. Follow-up inspections are
 not published, so a problem found on a routine visit can appear without the
 re-check that cleared it.
 
+### Wyoming: violation counts on older inspections
+The state portal prints a violation count only for the inspection shown on
+each results row. We read every year separately, so the latest inspection of
+each year carries its count and violation details. Other inspections in the
+same year carry their date, type and In/Out result, and their violation count
+is unknown (shown as unknown, never as zero).
+
+### Wyoming: two results on one day
+The portal sometimes lists two inspections of one establishment on the same
+day, one in compliance and one out. We keep one record per day: it shows
+Out of compliance if either was, and a zero count from the in-compliance one
+is not shown for that day.
+
 ### Wyoming: food-only filter
 The state portal has no food filter and lists pools and other inspected
 places alongside restaurants. Each establishment is checked once against its

@@ -193,8 +193,10 @@ export class SafeFoodPortalSource {
   /**
    * Read one county. Most portals take a county-only search; where the
    * portal rejects that, full history is read in one-year windows. The date
-   * filter matches each establishment's most recent inspection, so every
-   * establishment falls in exactly one window, with its history attached.
+   * filter lists every establishment inspected in the window, showing its
+   * latest inspection in that window (with count and violations) and its
+   * other inspections as history rows. An establishment appears in each
+   * year it was inspected; the store merges them by inspection date.
    */
   private async syncCounty(county: string): Promise<void> {
     if (!this.portal.requireDateRangeWithCounty || this.config.mode === 'incremental') {
@@ -813,7 +815,7 @@ export class SafeFoodPortalSource {
       }, tableId);
       // Parsed here, not in the page: missing text must stay unknown
       return rows.map(({ cells, reportButtonId }) => ({
-        ...parsePastRow(cells, this.portal.resultColumn, this.portal.emptyViolationsLinkMeansZero),
+        ...parsePastRow(cells, this.portal.resultColumn),
         reportButtonId,
       }));
     } catch (error) {

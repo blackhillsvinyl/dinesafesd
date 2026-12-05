@@ -93,7 +93,7 @@ describe('portal violation count', () => {
 
 describe('past inspection rows', () => {
   it('SD: date, type, violations text', () => {
-    expect(parsePastRow(['10/01/2025', 'Routine', 'Violation(s) 3', ''], 'score', false)).toEqual({
+    expect(parsePastRow(['10/01/2025', 'Routine', 'Violation(s) 3', ''], 'score')).toEqual({
       date: '10/01/2025',
       type: 'Routine',
       violationCount: 3,
@@ -101,17 +101,19 @@ describe('past inspection rows', () => {
     });
   });
   it('Wyoming: an extra compliance column sits before the violations link', () => {
-    expect(parsePastRow(['10/23/2025', 'Routine', 'In', '', ''], 'compliance', true)).toEqual({
-      date: '10/23/2025',
-      type: 'Routine',
-      violationCount: 0,
-      compliance: 'in',
-    });
-    expect(parsePastRow(['09/03/2026', 'Routine', 'Out', 'Violation(s) 2', ''], 'compliance', true)).toEqual({
+    expect(parsePastRow(['09/03/2026', 'Routine', 'Out', 'Violation(s) 2', ''], 'compliance')).toEqual({
       date: '09/03/2026',
       type: 'Routine',
       violationCount: 2,
       compliance: 'out',
+    });
+  });
+  it('Wyoming: an empty past link is unknown, never zero (the portal prints it empty for every past row)', () => {
+    expect(parsePastRow(['10/23/2025', 'Routine', 'In', '', ''], 'compliance')).toEqual({
+      date: '10/23/2025',
+      type: 'Routine',
+      violationCount: null,
+      compliance: 'in',
     });
   });
 });

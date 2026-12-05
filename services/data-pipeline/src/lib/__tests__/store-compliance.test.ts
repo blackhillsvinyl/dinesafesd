@@ -74,4 +74,32 @@ describe('compliance in the store', () => {
     });
     expect(store.getClassification('wy_wda_some-pool')?.kind).toBe('non-food');
   });
+
+  it('two same-day results: out is kept, and a zero from the in-compliance one never stands for the day', async () => {
+    const { store } = await import('../store');
+    const mk = (slug: string) =>
+      store.upsertRestaurant({
+        external_id: 'wy_wda_' + slug, name: slug, address: '1 MAIN ST', city: 'Lusk',
+        state: 'WY', latitude: 43, longitude: -107.55, source: 'wy_wda', geo_precision: null,
+      });
+    // Out (count unknown) first, then the in-compliance record with zero
+    const a = mk('same-day-a');
+    store.upsertInspection(a, { date: '2025-10-09', score: null, compliance: 'out', violationCount: null });
+    store.upsertInspection(a, { date: '2025-10-09', score: null, compliance: 'in', violationCount: 0 });
+    // In with zero first, then the out record
+    const b = mk('same-day-b');
+    store.upsertInspection(b, { date: '2025-10-09', score: null, compliance: 'in', violationCount: 0 });
+    store.upsertInspection(b, { date: '2025-10-09', score: null, compliance: 'out', violationCount: null });
+    // Out with a printed count, then an in-compliance history row with no count
+    const c = mk('same-day-c');
+    store.upsertInspection(c, { date: '2025-10-09', score: null, compliance: 'out', violationCount: 1 });
+    store.upsertInspection(c, { date: '2025-10-09', score: null, compliance: 'in', violationCount: null });
+    store.save();
+    for (const id of [a, b]) {
+      const i = read(`r/${id}.json`).inspections[0];
+      expect([i.compliance, i.violation_count]).toEqual(['out', null]);
+    }
+    const i = read(`r/${c}.json`).inspections[0];
+    expect([i.compliance, i.violation_count]).toEqual(['out', 1]);
+  });
 });

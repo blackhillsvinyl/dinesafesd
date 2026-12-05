@@ -86,26 +86,20 @@ export function portalViolationCount(
  * One row of the "Past Inspections" table, given its cell texts.
  * SD:      date | type | violations | report
  * Wyoming: date | type | compliance | violations | report
+ *
+ * On the compliance layout the violations link is printed empty for every
+ * past row, with or without violations (checked 2026-12-05), so an empty
+ * link there says nothing: the count is unknown unless a number is printed.
  */
 export function parsePastRow(
   cells: string[],
-  column: 'score' | 'compliance',
-  emptyLinkMeansZero: boolean
+  column: 'score' | 'compliance'
 ): { date: string; type: string; violationCount: number | null; compliance: Compliance | null } {
   const date = cells[0] ?? '';
   const type = cells[1] ?? '';
   if (column === 'compliance') {
     const { compliance } = parseResultCell(cells[2], 'compliance');
-    return {
-      date,
-      type,
-      violationCount: portalViolationCount(cells[3] ?? '', {
-        linkPresent: cells.length > 3,
-        compliance,
-        emptyLinkMeansZero,
-      }),
-      compliance,
-    };
+    return { date, type, violationCount: parseViolationCount(cells[3]), compliance };
   }
   return { date, type, violationCount: parseViolationCount(cells[2]), compliance: null };
 }
