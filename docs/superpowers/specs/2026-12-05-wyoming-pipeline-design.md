@@ -120,7 +120,7 @@ interface PortalConfig {
 - SD config reproduces current behavior exactly. Acceptance: a one-county SD
   run (`sync:test`) writes byte-identical restaurant files with old and new
   code against the same saved pages.
-- Wyoming config: source ID `wy_wda`, 23 counties (every dropdown entry except
+- Wyoming config: source ID `wy_wda`, 22 counties (every dropdown entry except
   Sweetwater and UNKNOWN), `classification: null`, `resultColumn: 'compliance'`,
   `requireDateRangeWithCounty: true`, `searchTimeoutMs: 240000`,
   `classifyFromReport: true`.
