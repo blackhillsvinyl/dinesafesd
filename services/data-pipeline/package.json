@@ -19,6 +19,7 @@
     "apply:address-points": "tsx src/jobs/apply-address-points.ts",
     "fix:misplaced": "tsx src/jobs/fix-misplaced.ts",
     "verify:locations": "tsx src/jobs/verify-locations.ts",
+    "verify:wy-parcels": "tsx src/jobs/verify-wy-parcels.ts",
     "resolve:tail": "tsx src/jobs/resolve-tail.ts",
     "demote:outliers": "tsx src/jobs/demote-outliers.ts",
     "demote:pileups": "tsx src/jobs/demote-pileups.ts",
