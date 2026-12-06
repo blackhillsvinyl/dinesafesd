@@ -742,10 +742,6 @@ export default function MapPage() {
       const entry = cityBoundsRef.current.get(cityKey(r));
       if (entry) {
         mapRef.current?.fitBounds(entry.bounds, { padding: 70, maxZoom: 14.5, duration: 1200 });
-      } else if (r.geo_precision === 'city') {
-        // No pinned neighbors either (a town where nothing is verified yet):
-        // the record sits at its town, so open the map there, town-wide.
-        mapRef.current?.flyTo({ center: [r.longitude, r.latitude], zoom: 12, duration: 1200 });
       }
     }
   };

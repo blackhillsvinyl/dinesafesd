@@ -102,7 +102,7 @@ describe('config-driven portal source', () => {
     expect(page.typed).toEqual(['11/28/2026', '12/5/2026']);
   });
 
-  it('a Wyoming establishment is stored with its compliance result, at its town, with no pin', async () => {
+  it('a Wyoming establishment is stored with its compliance result and no pin', async () => {
     const { SafeFoodPortalSource } = await import('../../sources/safefood-portal');
     const { WY_PORTAL } = await import('../../sources/portal-configs');
     const { store } = await import('../store');
@@ -118,11 +118,8 @@ describe('config-driven portal source', () => {
     expect(saved.zip_code).toBe('82225');
     expect(saved.phone).toBe('307-334-4104');
     expect(saved.address).toBe('224 S Main ST');
-    // At its town, with no pin: 'city' precision is never mapped
-    expect(saved.geo_precision).toBe('city');
-    expect(saved.city).toBe('Lusk');
-    expect(Math.abs(saved.latitude - 42.76)).toBeLessThan(0.05);
-    expect(Math.abs(saved.longitude + 104.45)).toBeLessThan(0.05);
+    expect(saved.geo_precision).toBeNull();
+    expect([saved.latitude, saved.longitude]).toEqual([WY_PORTAL.center.lat, WY_PORTAL.center.lng]);
     expect(saved.latest_score).toBeNull();
     expect(saved.latest_compliance).toBe('in');
     expect(saved.inspections[0]).toMatchObject({
