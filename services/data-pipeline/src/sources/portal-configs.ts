@@ -28,8 +28,11 @@ export interface PortalConfig {
   emptyViolationsLinkMeansZero: boolean;
   /** City names matched before the double-space split. */
   multiWordCities: string[];
-  /** How a new record gets coordinates. 'none' = placed later by the geo jobs. */
-  locate: 'sd-validated' | 'none';
+  /**
+   * How a new record gets coordinates. 'town-anchor' = placed at its town
+   * (no pin) until the geo jobs verify the exact location.
+   */
+  locate: 'sd-validated' | 'town-anchor';
   /** Fallback coordinates for a record with no verified location. */
   center: { lat: number; lng: number };
   countyCenters: Record<string, { lat: number; lng: number }>;
@@ -110,7 +113,7 @@ export const WY_PORTAL: PortalConfig = {
   // split handles for any city. A name list would risk reading a street like
   // "GREEN RIVER RD" as the city, so there is none.
   multiWordCities: [],
-  locate: 'none',
+  locate: 'town-anchor',
   center: { lat: 43.0, lng: -107.55 },
   countyCenters: {},
 };

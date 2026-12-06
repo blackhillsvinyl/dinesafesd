@@ -22,6 +22,7 @@ on:
           - backfill-scores
           - zips
           - reindex
+          - anchors
       state:
         description: 'State to update'
         required: true
@@ -119,6 +120,11 @@ jobs:
               # No source requests: recompute derived fields (and normalize
               # stored severities) for every restaurant from the existing files.
               npm run reindex
+              ;;
+            anchors)
+              # No source requests: place records without a verified location
+              # at their town (no pin), and repair street/city splits.
+              npm run apply:anchors -- "--state=$STATE"
               ;;
             test)
               npm run sync:test -- "--state=$STATE"
