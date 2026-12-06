@@ -40,6 +40,7 @@ interface AnyDetail {
     inspection_type: string | null;
     comments: string;
     violation_count: number | null;
+    compliance?: 'in' | 'out' | null;
     violations: Array<{ code: string; description: string; severity: string; corrected: boolean }>;
   }>;
 }
@@ -105,6 +106,7 @@ function main() {
         inspection_type: insp.inspection_type,
         comments: insp.comments,
         violationCount: insp.violation_count,
+        compliance: insp.compliance,
       });
       if (!hadInspection) inspectionsAdded++;
       // Violations: take theirs only when we have none for that inspection —
@@ -125,6 +127,7 @@ function main() {
 
   mergeCacheFile(oursDir, theirsDir, 'geocode-cache.json');
   mergeCacheFile(oursDir, theirsDir, 'usps-cache.json');
+  mergeCacheFile(oursDir, theirsDir, 'classification-cache.json');
 
   const { restaurantsWritten } = store.save();
   console.log(
