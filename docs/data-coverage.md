@@ -56,6 +56,14 @@ back until one can be.
 Wyoming establishments are list- and search-only until their locations are
 verified (the Wyoming location-verification stage).
 
+### Zero violations on a clean inspection
+The state portals (South Dakota and Wyoming) print a violation count only
+when there is at least one; a clean inspection shows an empty link. We record
+zero violations only when the link is empty and the inspection's own result
+says it was clean: a score of 100 in South Dakota (the score is 100 less the
+points deducted), or In compliance in Wyoming. An empty link next to any
+other result is recorded as unknown.
+
 ### Tribal lands
 Food service on reservations is generally licensed and inspected by the
 Indian Health Service or tribal health authorities, not SD DOH. Those

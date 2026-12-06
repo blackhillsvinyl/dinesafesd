@@ -16,6 +16,7 @@ import {
   type Compliance,
 } from '../lib/portal-parsing.js';
 import { SD_PORTAL, type PortalConfig } from './portal-configs.js';
+import { townAnchor } from '../lib/town-anchors.js';
 import { classifyReportText, reportText } from './report-classifier.js';
 
 export interface SourceConfig {
@@ -591,7 +592,7 @@ export class SafeFoodPortalSource {
         compliance,
         violationCount: portalViolationCount(violationsText, {
           linkPresent: row.violationsLinkId !== null,
-          compliance,
+          clean: this.portal.resultColumn === 'score' ? score === 100 : compliance === 'in',
           emptyLinkMeansZero: this.portal.emptyViolationsLinkMeansZero,
         }),
       };
@@ -676,13 +677,20 @@ export class SafeFoodPortalSource {
       coordinates = { lat: existing.latitude, lng: existing.longitude };
       displayStreet = existing.address;
       displayCity = existing.city;
-    } else if (this.portal.locate === 'none') {
-      // This state's locations are verified later by the geo jobs. Keep any
-      // coordinates already on record; a new record sits at the fallback
-      // center with no precision, so it is list- and search-only.
-      coordinates = existing
-        ? { lat: existing.latitude, lng: existing.longitude }
-        : this.getCountyCenter(county);
+    } else if (this.portal.locate === 'town-anchor') {
+      // This state's exact locations are verified later by the geo jobs.
+      // Until then a record sits at its town (precision 'city': no pin, but
+      // the map opens on the right town). Street words the portal left in
+      // the city field go back onto the street.
+      const anchor = townAnchor(this.portal.state, establishment.city);
+      if (anchor) {
+        displayCity = anchor.name;
+        if (anchor.addressPrefix) displayStreet = `${establishment.address} ${anchor.addressPrefix}`;
+        coordinates = { lat: anchor.lat, lng: anchor.lng };
+        precision = 'city';
+      } else {
+        coordinates = existing ? { lat: existing.latitude, lng: existing.longitude } : this.getCountyCenter(county);
+      }
     } else {
       const norm = normalizeStreet(establishment.address);
       let geoStreet = norm.street;

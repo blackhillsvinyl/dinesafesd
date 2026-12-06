@@ -67,19 +67,21 @@ export function parseResultCell(
 }
 
 /**
- * Violation count from the violations link. A printed number is the count.
- * Where the portal prints an empty link for a clean inspection, zero is read
- * only when the link exists AND the row is marked in compliance; anything
- * else stays unknown.
+ * Violation count from the violations link on a results row. A printed
+ * number is the count. The portal prints the link with no text when an
+ * inspection has no violations (there is no "Violation(s) 0"), so zero is
+ * read only when the link exists, is empty, AND the row's own result says
+ * the inspection was clean: a score of 100 (the score is 100 less the points
+ * deducted) or an In-compliance mark. Anything else stays unknown.
  */
 export function portalViolationCount(
   text: string,
-  opts: { linkPresent: boolean; compliance: Compliance | null; emptyLinkMeansZero: boolean }
+  opts: { linkPresent: boolean; clean: boolean; emptyLinkMeansZero: boolean }
 ): number | null {
   const counted = parseViolationCount(text);
   if (counted !== null) return counted;
   const empty = text.trim() === '';
-  return opts.emptyLinkMeansZero && opts.linkPresent && empty && opts.compliance === 'in' ? 0 : null;
+  return opts.emptyLinkMeansZero && opts.linkPresent && empty && opts.clean ? 0 : null;
 }
 
 /**

@@ -22,6 +22,7 @@ on:
           - backfill-scores
           - zips
           - reindex
+          - anchors
       state:
         description: 'State to update'
         required: true
@@ -120,6 +121,11 @@ jobs:
               # stored severities) for every restaurant from the existing files.
               npm run reindex
               ;;
+            anchors)
+              # No source requests: place records without a verified location
+              # at their town (no pin), and repair street/city splits.
+              npm run apply:anchors -- "--state=$STATE"
+              ;;
             test)
               npm run sync:test -- "--state=$STATE"
               ;;
@@ -151,9 +157,17 @@ jobs:
               git rebase --abort || true
               git worktree add /tmp/theirs "origin/$GITHUB_REF_NAME"
               (cd services/data-pipeline && npm run merge:data -- /tmp/theirs/apps/web/public/data)
-              git reset --soft "origin/$GITHUB_REF_NAME"
+              # Mixed reset: HEAD and the index both move to the remote tip, so
+              # the commit carries the remote's code plus our merged data. (A
+              # soft reset keeps this run's stale index and would commit its
+              # older checkout of the code over anything pushed since — that
+              # reverted three code commits on 2026-12-06.)
+              git reset -q "origin/$GITHUB_REF_NAME"
               git add apps/web/public/data
               git commit -m "data: scheduled update (${{ steps.mode.outputs.state }} ${{ steps.mode.outputs.mode }}, merged)"
+              # Bring the working tree's code up to the tip too, so the build
+              # below deploys current code.
+              git checkout -- .
             fi
             git push origin "HEAD:$GITHUB_REF_NAME"
             echo "changed=true" >> "$GITHUB_OUTPUT"

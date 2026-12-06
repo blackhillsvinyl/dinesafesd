@@ -102,7 +102,7 @@ describe('config-driven portal source', () => {
     expect(page.typed).toEqual(['11/28/2026', '12/5/2026']);
   });
 
-  it('a Wyoming establishment is stored with its compliance result and no pin', async () => {
+  it('a Wyoming establishment is stored with its compliance result, at its town, with no pin', async () => {
     const { SafeFoodPortalSource } = await import('../../sources/safefood-portal');
     const { WY_PORTAL } = await import('../../sources/portal-configs');
     const { store } = await import('../store');
@@ -118,8 +118,11 @@ describe('config-driven portal source', () => {
     expect(saved.zip_code).toBe('82225');
     expect(saved.phone).toBe('307-334-4104');
     expect(saved.address).toBe('224 S Main ST');
-    expect(saved.geo_precision).toBeNull();
-    expect([saved.latitude, saved.longitude]).toEqual([WY_PORTAL.center.lat, WY_PORTAL.center.lng]);
+    // At its town, with no pin: 'city' precision is never mapped
+    expect(saved.geo_precision).toBe('city');
+    expect(saved.city).toBe('Lusk');
+    expect(Math.abs(saved.latitude - 42.76)).toBeLessThan(0.05);
+    expect(Math.abs(saved.longitude + 104.45)).toBeLessThan(0.05);
     expect(saved.latest_score).toBeNull();
     expect(saved.latest_compliance).toBe('in');
     expect(saved.inspections[0]).toMatchObject({
@@ -208,5 +211,22 @@ describe('config-driven portal source', () => {
     };
     await source.syncAll();
     expect(processed).toEqual(['BLOOMERS, LLC 11/19/2026', 'CLOSED CAFE 05/01/2024']);
+  });
+
+  it('SD: a score-100 row with an empty violations link is zero violations; a lower score stays unknown', async () => {
+    const { SDDOHSource } = await import('../../sources/sd-doh');
+    const source = new SDDOHSource({ mode: 'full', counties: ['Jones'] });
+    const s = source as unknown as { page: unknown; extractEstablishments(): Promise<Array<{ name: string; score: number | null; violationCount: number | null }>> };
+    const row = (name: string, resultText: string, violationsText: string) => ({
+      name, addressText: '301 W 5th ST  Murdo, SD 57559', phone: null, inspectionDate: '07/29/2026', inspectionType: 'Routine',
+      resultText, violationsText, reportButtonId: null, violationsLinkId: 'v', pastInspectionsLinkId: null,
+    });
+    s.page = { evaluate: async () => [row('CLEAN CAFE', '100', ''), row('ODD CAFE', '98', ''), row('BUSY CAFE', '91', 'Violation(s) 6')] };
+    const rows = await s.extractEstablishments();
+    expect(rows.map((r) => [r.name, r.score, r.violationCount])).toEqual([
+      ['CLEAN CAFE', 100, 0],
+      ['ODD CAFE', 98, null],
+      ['BUSY CAFE', 91, 6],
+    ]);
   });
 });

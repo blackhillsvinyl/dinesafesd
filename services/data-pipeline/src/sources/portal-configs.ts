@@ -22,14 +22,18 @@ export interface PortalConfig {
   /** No classification filter: decide food vs non-food from the report PDF. */
   classifyFromReport: boolean;
   /**
-   * The portal prints the violations link with no text when an in-compliance
-   * inspection has none (there is no "Violation(s) 0").
+   * The portal prints the violations link with no text when a clean
+   * inspection (score 100, or In compliance) has none — there is no
+   * "Violation(s) 0". See portalViolationCount.
    */
   emptyViolationsLinkMeansZero: boolean;
   /** City names matched before the double-space split. */
   multiWordCities: string[];
-  /** How a new record gets coordinates. 'none' = placed later by the geo jobs. */
-  locate: 'sd-validated' | 'none';
+  /**
+   * How a new record gets coordinates. 'town-anchor' = placed at its town
+   * (no pin) until the geo jobs verify the exact location.
+   */
+  locate: 'sd-validated' | 'town-anchor';
   /** Fallback coordinates for a record with no verified location. */
   center: { lat: number; lng: number };
   countyCenters: Record<string, { lat: number; lng: number }>;
@@ -58,7 +62,9 @@ export const SD_PORTAL: PortalConfig = {
   firstYear: 2015,
   searchTimeoutMs: 120_000,
   classifyFromReport: false,
-  emptyViolationsLinkMeansZero: false,
+  // Checked 2026-12-05/06: every score-100 row has an empty link, and waiting
+  // on its popup timed out and marked each daily run partial.
+  emptyViolationsLinkMeansZero: true,
   multiWordCities: [
     'Rapid City', 'Sioux Falls', 'North Sioux City', 'Box Elder',
     'Belle Fourche', 'Hot Springs', 'Fort Pierre', 'Dell Rapids',
@@ -110,7 +116,7 @@ export const WY_PORTAL: PortalConfig = {
   // split handles for any city. A name list would risk reading a street like
   // "GREEN RIVER RD" as the city, so there is none.
   multiWordCities: [],
-  locate: 'none',
+  locate: 'town-anchor',
   center: { lat: 43.0, lng: -107.55 },
   countyCenters: {},
 };

@@ -73,21 +73,22 @@ describe('portal result cell', () => {
 });
 
 describe('portal violation count', () => {
-  const wy = { linkPresent: true, emptyLinkMeansZero: true };
+  const on = { linkPresent: true, emptyLinkMeansZero: true };
   it('a printed number is the count', () => {
-    expect(portalViolationCount('Violation(s) 2', { ...wy, compliance: 'out' })).toBe(2);
+    expect(portalViolationCount('Violation(s) 2', { ...on, clean: false })).toBe(2);
+    expect(portalViolationCount('Violation(s) 2', { ...on, clean: true })).toBe(2);
   });
-  it('an empty link on an in-compliance row is zero where the portal works that way', () => {
-    expect(portalViolationCount('', { ...wy, compliance: 'in' })).toBe(0);
+  it('an empty link on a clean row (score 100, or In compliance) is zero', () => {
+    expect(portalViolationCount('', { ...on, clean: true })).toBe(0);
   });
-  it('an empty link on an out-of-compliance row is unknown, not zero', () => {
-    expect(portalViolationCount('', { ...wy, compliance: 'out' })).toBeNull();
+  it('an empty link on a row that is not clean is unknown, not zero', () => {
+    expect(portalViolationCount('', { ...on, clean: false })).toBeNull();
   });
   it('a missing link is unknown', () => {
-    expect(portalViolationCount('', { linkPresent: false, emptyLinkMeansZero: true, compliance: 'in' })).toBeNull();
+    expect(portalViolationCount('', { linkPresent: false, emptyLinkMeansZero: true, clean: true })).toBeNull();
   });
-  it('SD never infers zero from empty text', () => {
-    expect(portalViolationCount('', { linkPresent: true, emptyLinkMeansZero: false, compliance: null })).toBeNull();
+  it('a portal without the empty-link convention never infers zero', () => {
+    expect(portalViolationCount('', { linkPresent: true, emptyLinkMeansZero: false, clean: true })).toBeNull();
   });
 });
 
