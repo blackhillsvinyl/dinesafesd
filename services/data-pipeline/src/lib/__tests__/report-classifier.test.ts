@@ -24,9 +24,16 @@ describe('classifyReportText', () => {
     const { classifyReportText } = await import('../../sources/report-classifier');
     expect(classifyReportText(POOL)).toEqual({ kind: 'non-food', title: 'Aquatic Facility Inspection Report' });
   });
-  it('a food establishment type counts even under an unfamiliar title', async () => {
+  it('a food establishment type counts only when the title names no program', async () => {
     const { classifyReportText } = await import('../../sources/report-classifier');
-    expect(classifyReportText('Inspection Report\nEst. Type: Food Service')?.kind).toBe('food');
+    expect(classifyReportText('Establishment Summary\nEst. Type: Food Service')?.kind).toBe('food');
+  });
+  it("a hotel's pool report is non-food even though the hotel's type is Food Service", async () => {
+    const { classifyReportText } = await import('../../sources/report-classifier');
+    expect(classifyReportText('Aquatic Facilities Inspection Report\nEst. Type: Food Service')).toEqual({
+      kind: 'non-food',
+      title: 'Aquatic Facilities Inspection Report',
+    });
   });
   it('no readable text is unknown, not non-food', async () => {
     const { classifyReportText } = await import('../../sources/report-classifier');
