@@ -13,6 +13,15 @@ export interface LocalDepartment {
   agency: string;
 }
 
+/**
+ * OFF since 2026-12-07: the site's load balancer answers every request from
+ * our address with 403 Forbidden (after robots.txt already asked automated
+ * clients to stay away). That is a deliberate block; do not route around it
+ * (other networks, CI runners, changed client identity). Turn this back on
+ * only with the departments' permission or through a data feed they provide.
+ */
+export const LOCAL_DEPARTMENTS_ENABLED = false;
+
 export const LOCAL_DEPARTMENTS: LocalDepartment[] = [
   { sourceId: 'wy_laramie_county', slug: 'cheyenne-laramie', agency: 'Cheyenne-Laramie County Health Department' },
   { sourceId: 'wy_natrona_county', slug: 'casper-natrona', agency: 'Casper-Natrona County Health Department' },

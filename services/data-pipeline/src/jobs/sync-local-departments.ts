@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { store } from '../lib/store.js';
-import { LOCAL_DEPARTMENTS, MyHealthDepartmentSource, type LocalDepartment } from '../sources/my-health-department.js';
+import { LOCAL_DEPARTMENTS, LOCAL_DEPARTMENTS_ENABLED, MyHealthDepartmentSource, type LocalDepartment } from '../sources/my-health-department.js';
 import { dohRunRecord } from '../lib/run-record.js';
 
 /**
@@ -35,6 +35,10 @@ export async function runLocalDepartment(dept: LocalDepartment, full: boolean): 
 }
 
 async function main() {
+  if (!LOCAL_DEPARTMENTS_ENABLED) {
+    console.error('Local health departments are switched off (LOCAL_DEPARTMENTS_ENABLED in sources/my-health-department.ts): the site blocks automated access.');
+    process.exit(1);
+  }
   const args = process.argv.slice(2);
   const full = args.includes('--full');
   const wanted = args
