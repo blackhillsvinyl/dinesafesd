@@ -23,6 +23,10 @@ const BOX_LNG = 0.35; // ~28 km at Wyoming's latitude
 const PAUSE_MS = 150;
 
 const dry = process.argv.includes('--dry');
+// Addresses already looked up and refused are skipped unless they change
+// (or --all is given), so the daily run does not re-query the same ones.
+const all = process.argv.includes('--all');
+const TRIED_FILE = path.join(DATA_DIR, 'parcel-tried.json');
 const limit = Number(process.argv.find((a) => a.startsWith('--limit='))?.split('=')[1] ?? Infinity);
 
 interface Feature {
@@ -70,7 +74,16 @@ async function main() {
   const index = JSON.parse(readFileSync(path.join(DATA_DIR, 'index.json'), 'utf8')) as {
     restaurants: Array<{ id: string; state: string; geo_precision: string | null }>;
   };
-  const todo = index.restaurants.filter((r) => r.state === 'WY' && r.geo_precision === 'city');
+  const tried: Record<string, string> = (() => {
+    try {
+      return JSON.parse(readFileSync(TRIED_FILE, 'utf8'));
+    } catch {
+      return {};
+    }
+  })();
+  const todo = index.restaurants.filter(
+    (r) => r.state === 'WY' && r.geo_precision === 'city' && (all || tried[r.id] !== (r as { source_address?: string | null }).source_address)
+  );
   console.log(`Wyoming records at their town with no pin: ${todo.length}${dry ? ' (dry run)' : ''}`);
 
   const counts: Record<string, number> = {};
@@ -108,6 +121,7 @@ async function main() {
       }
     } else {
       unresolved.push(`| ${r.name} | ${r.address} | ${r.city} | ${decision.kind}: ${decision.detail} |`);
+      tried[r.id] = r.source_address ?? '';
     }
     if (!dry && done % 250 === 0) {
       store.save();
@@ -116,17 +130,9 @@ async function main() {
   }
 
   if (!dry) {
+    writeFileSync(TRIED_FILE, JSON.stringify(tried) + '\n');
     const { restaurantsWritten } = store.save();
     console.log(`Wrote ${restaurantsWritten} file(s)`);
-    if (limit === Infinity) {
-      const doc = path.resolve(DATA_DIR, '../../../../docs/geo-unresolved-wy.md');
-      writeFileSync(
-        doc,
-        '# Wyoming records without a verified location\n\n' +
-          'Written by `npm run verify:wy-parcels`. These stay at their town with no pin.\n\n' +
-          '| Name | Address | City | Why |\n|---|---|---|---|\n' + unresolved.sort().join('\n') + '\n'
-      );
-    }
   }
   console.log('Result:', JSON.stringify(counts), '| lookups failed:', failed);
   // A failed lookup is an unread parcel list, not "no parcel": report it

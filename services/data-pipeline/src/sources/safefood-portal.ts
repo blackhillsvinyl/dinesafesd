@@ -25,6 +25,8 @@ export interface SourceConfig {
   backfillTargets?: Map<string, Set<string>>;
   dateRange?: { start: Date; end: Date };
   counties?: string[];
+  /** Narrow each search to establishments whose name contains this text (targeted retries). */
+  establishmentName?: string;
 }
 
 interface EstablishmentResult {
@@ -56,6 +58,8 @@ type PdfFetch =
 // Selectors for the SafeFoodInspection.com ASP.NET WebForms layout (shared by every state's portal)
 const SELECTORS = {
   countyDropdown: '#MainContent_wucStateCountiesFS_ddlCounty',
+  // (sic) — the portal's own spelling
+  nameInput: '#MainContent_txtEstablistmentName',
   classificationDropdown: '#MainContent_ddlClassification',
   startDateInput: '#MainContent_dteInspectionBeginDate_txtDate',
   endDateInput: '#MainContent_dteInspectionEndDate_txtDate',
@@ -244,6 +248,10 @@ export class SafeFoodPortalSource {
     }
 
     await this.page.select(SELECTORS.countyDropdown, countyValue);
+
+    if (this.config.establishmentName) {
+      await this.page.type(SELECTORS.nameInput, this.config.establishmentName);
+    }
 
     // Narrow to food where the portal has a classification filter
     if (this.portal.classification) {
@@ -877,9 +885,16 @@ export class SafeFoodPortalSource {
 
         // Find all violation code spans in the repeater
         const codeSpans = Array.from(cbox.querySelectorAll('span[id*="lblRegulatorCodeType"]'));
+        let uncoded = 0;
         for (const span of codeSpans) {
-          const code = span.textContent?.trim() || '';
-          if (!code) continue;
+          // Some violations cite no rule, only the inspector's observation.
+          // They are still violations: give them a readable stand-in code
+          // (codes are unique per inspection).
+          let code = span.textContent?.trim() || '';
+          if (!code) {
+            uncoded++;
+            code = uncoded === 1 ? 'No rule cited' : `No rule cited (${uncoded})`;
+          }
 
           // Extract the repeater index from the span ID (e.g. "..._lblRegulatorCodeType_3")
           const idxMatch = span.id.match(/_(\d+)$/);

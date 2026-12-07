@@ -147,6 +147,18 @@ jobs:
           esac
         working-directory: services/data-pipeline
 
+      # Wyoming map pins: every listing still without a verified location is
+      # matched against county-assessor parcels, then OpenStreetMap places.
+      # Runs even when the update was partial, so new listings get pins.
+      - name: Verify Wyoming locations
+        if: always() && steps.mode.outputs.state == 'wy'
+        continue-on-error: true
+        timeout-minutes: 60
+        run: |
+          npm run verify:wy-parcels
+          npm run verify:wy-osm
+        working-directory: services/data-pipeline
+
       # Runs even if the pipeline step failed, so partial progress is never lost
       # (daily-sync always persists what it fetched before exiting).
       - name: Commit and push updated data
