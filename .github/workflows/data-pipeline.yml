@@ -4,6 +4,9 @@ on:
   schedule:
     # Daily incremental at 6 AM Central Time (12 PM UTC)
     - cron: '0 12 * * *'
+    # Wyoming daily incremental at 7 AM Mountain Time (2 PM UTC), two hours
+    # after SD. Both share the data-pipeline concurrency group.
+    - cron: '0 14 * * *'
     # Monthly full backfill disabled 2026-11-09: it hit the 6h job timeout every month.
     # Run it manually via workflow_dispatch (mode: full) if needed.
     # - cron: '0 8 1 * *'
@@ -78,6 +81,9 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "mode=${{ github.event.inputs.mode }}" >> "$GITHUB_OUTPUT"
             echo "state=${STATE_INPUT:-sd}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 14 * * *" ]; then
+            echo "mode=daily" >> "$GITHUB_OUTPUT"
+            echo "state=wy" >> "$GITHUB_OUTPUT"
           else
             echo "mode=daily" >> "$GITHUB_OUTPUT"
             echo "state=sd" >> "$GITHUB_OUTPUT"
