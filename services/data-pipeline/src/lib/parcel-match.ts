@@ -92,6 +92,21 @@ export function canonStreet(street: string): CanonStreet | null {
   return { num, dir, name, type };
 }
 
+/**
+ * A parcel situs written as a number range ("61-69 N MAIN ST") covers every
+ * number in the range on the same side of the street (same odd/even). When
+ * `num` falls in it, read the situs as "<num> N MAIN ST"; otherwise leave it.
+ */
+export function inRange(address: string, num: string): string {
+  const m = address.trim().match(/^(\d+)\s*-\s*(\d+)\s+(.+)$/);
+  if (!m) return address;
+  const lo = Number(m[1]);
+  const hi = Number(m[2]);
+  const n = Number(num);
+  if (hi <= lo || hi - lo > 200 || n < lo || n > hi || n % 2 !== lo % 2) return address;
+  return `${num} ${m[3]}`;
+}
+
 function sameOrMissing(a: string, b: string): boolean {
   return a === b || a === '' || b === '';
 }
@@ -115,7 +130,7 @@ export function decideParcel(
   if (!want) return { kind: 'none', detail: 'no house number in the address' };
 
   const parsed = candidates
-    .map((c) => ({ c, s: canonStreet(c.address) }))
+    .map((c) => ({ c, s: canonStreet(inRange(c.address, want.num)) }))
     .filter((x): x is { c: ParcelCandidate; s: CanonStreet } => x.s !== null && x.s.num === want.num && x.s.name === want.name);
   const key = (s: CanonStreet) => `${s.num}|${s.dir}|${s.name}|${s.type}`;
 

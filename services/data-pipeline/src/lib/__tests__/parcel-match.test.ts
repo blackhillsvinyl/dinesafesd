@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canonStreet, decideParcel, ringCentroid, type ParcelCandidate } from '../parcel-match';
 
 const LUSK = { lat: 42.7625, lng: -104.4522 };
+const LUSK_FAR_OK = { lat: 44.3482, lng: -106.6988 }; // Buffalo
 const p = (address: string, lat = 42.76314, lng = -104.45246, acres: number | null = 0.06): ParcelCandidate => ({ address, acres, lat, lng });
 
 describe('canonical street', () => {
@@ -59,6 +60,13 @@ describe('parcel decision', () => {
   it('the same address in two places is ambiguous', () => {
     const far = [p('731 S MAIN ST', 42.76, -104.452), p('731 S MAIN ST', 42.80, -104.50)];
     expect(decideParcel('731 S Main ST', LUSK, far).kind).toBe('ambiguous');
+  });
+  it('a parcel holding a number range covers the numbers on its side of the street', () => {
+    const range = [p('61-69 N MAIN ST', 44.3482, -106.6988)];
+    expect(decideParcel('61 N Main', LUSK_FAR_OK, range)).toMatchObject({ kind: 'match', lat: 44.3482 });
+    expect(decideParcel('65 N MAIN ST', LUSK_FAR_OK, range).kind).toBe('match');
+    expect(decideParcel('64 N MAIN ST', LUSK_FAR_OK, range).kind).toBe('none'); // other side of the street
+    expect(decideParcel('71 N MAIN ST', LUSK_FAR_OK, range).kind).toBe('none');
   });
   it('a ranch-sized or unsized parcel is refused', () => {
     expect(decideParcel('4080 W HWY 20', LUSK, [p('4080 W US HWY 20', 42.77, -104.50, 640)]).kind).toBe('too-large');

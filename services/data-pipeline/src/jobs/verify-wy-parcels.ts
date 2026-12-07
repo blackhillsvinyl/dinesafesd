@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR, store } from '../lib/store.js';
-import { decideParcel, ringCentroid, type ParcelCandidate } from '../lib/parcel-match.js';
+import { canonStreet, decideParcel, ringCentroid, type ParcelCandidate } from '../lib/parcel-match.js';
 
 /**
  * Wyoming location verification: give a record a map pin when its street
@@ -34,9 +34,12 @@ interface Feature {
   geometry?: { rings: number[][][] };
 }
 
-async function parcelsNear(num: string, anchor: { lat: number; lng: number }): Promise<ParcelCandidate[]> {
+async function parcelsNear(num: string, anchor: { lat: number; lng: number }, streetWord: string | null): Promise<ParcelCandidate[]> {
+  // Exact number, plus parcels written as a number range on the same street
+  const word = streetWord?.replace(/[^A-Z0-9]/g, '');
+  const range = word && word.length >= 2 ? ` OR (locationad LIKE '%-%' AND locationad LIKE '% ${word}%')` : '';
   const params = new URLSearchParams({
-    where: `locationad LIKE '${num} %'`,
+    where: `locationad LIKE '${num} %'${range}`,
     geometry: [anchor.lng - BOX_LNG, anchor.lat - BOX_LAT, anchor.lng + BOX_LNG, anchor.lat + BOX_LAT].join(','),
     geometryType: 'esriGeometryEnvelope',
     inSR: '4326',
@@ -101,7 +104,7 @@ async function main() {
       decision = { kind: 'none', detail: 'no house number in the address' };
     } else {
       try {
-        decision = decideParcel(r.address, { lat: r.latitude, lng: r.longitude }, await parcelsNear(num, { lat: r.latitude, lng: r.longitude }));
+        decision = decideParcel(r.address, { lat: r.latitude, lng: r.longitude }, await parcelsNear(num, { lat: r.latitude, lng: r.longitude }, canonStreet(r.address)?.name.split(' ')[0] ?? null));
       } catch (e) {
         failed++;
         console.error(`  parcel lookup failed for ${r.name} (${r.address}, ${r.city}): ${String(e).slice(0, 100)}`);

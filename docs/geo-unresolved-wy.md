@@ -337,7 +337,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | LIBERTY SWEETS BICENTENNIAL | 300 W Warlow DR | Gillette | none: no OSM place with this address or name near the town |
 | LIBERTY SWEETS SPLASH PAD | 3400 S Garner Lake RD | Gillette | none: no OSM place with this address or name near the town |
 | LICKITY SPLITS 2 MOBILE (VIN 106957) | 114 Warbonnet | Banner | none: no OSM place with this address or name near the town |
-| LICKITY SPLITS | 61 N Main | Buffalo | none: no OSM place with this address or name near the town |
 | LINCOLN COUNTY JUSTICE CENTER | 1040 JUSTICE CENTER DR | Kemmerer | none: no OSM place with this address or name near the town |
 | LINCOLN HIGHWAY TAVERN | 1943 HARRISON AVE | Evanston | none: no OSM place with this address or name near the town |
 | LINCOLN INFANT / TODDLER CENTER | 436 E 22ND ST | Torrington | none: no OSM place with this address or name near the town |
