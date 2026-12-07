@@ -68,6 +68,12 @@ export interface SitemapEntry {
   lastmod?: string | null;
 }
 
+/** A page's sitemap entry; null for pages kept out of search engines. */
+export function sitemapEntry(meta: PageMeta, lastmod: string | null | undefined): SitemapEntry | null {
+  if (meta.noindex) return null;
+  return { path: meta.path, lastmod: lastmod ?? null };
+}
+
 export function buildSitemap(entries: SitemapEntry[]): string {
   const urls = entries.map((e) => {
     const lastmod = e.lastmod && /^\d{4}-\d{2}-\d{2}$/.test(e.lastmod) ? `<lastmod>${e.lastmod}</lastmod>` : '';

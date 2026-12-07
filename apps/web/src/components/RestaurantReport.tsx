@@ -222,7 +222,8 @@ export default function RestaurantReport({ restaurant: r, dataUpdatedAt, actions
             Open this establishment’s official record in the {source.portalName}
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
-          . If the link does not open the record, search the SWEEPS list for “{r.name}”.
+          . If the link does not open the record, search the{' '}
+          {r.source === 'sf_sweeps' ? 'SWEEPS list' : source.portalName} for “{r.name}”.
         </p>
       ) : (
         <>

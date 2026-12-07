@@ -6,6 +6,8 @@ import { latestStatus, latestStatusLabel } from '../lib/inspection';
 import { restaurantPath } from '../lib/meta';
 import TrendCue from './TrendCue';
 import ResultPill from './ResultPill';
+import PlaceTag from './PlaceTag';
+import { mapPlacement } from '../lib/geo';
 import type { Restaurant } from '../types';
 
 interface Props {
@@ -14,10 +16,12 @@ interface Props {
   chips?: boolean;
   /** Show the inspection date on the card (Search — the feed groups by date). */
   date?: boolean;
+  /** Say whether the place is on the map yet (Wyoming preview). */
+  placement?: boolean;
 }
 
 /** One restaurant in a result list: name, address, what the latest inspection recorded, score. */
-export default function ResultCard({ restaurant: r, chips = false, date = false }: Props) {
+export default function ResultCard({ restaurant: r, chips = false, date = false, placement = false }: Props) {
   const status = latestStatus(r);
   return (
     <Link to={restaurantPath(r.id)} className="result-card">
@@ -48,6 +52,7 @@ export default function ResultCard({ restaurant: r, chips = false, date = false 
             </span>
           )}
         </div>
+        {placement && <PlaceTag placement={mapPlacement(r)} />}
         {chips && r.violation_categories.length > 0 && (
           <div className="result-chips">
             {r.violation_categories.slice(0, 4).map((key) => {

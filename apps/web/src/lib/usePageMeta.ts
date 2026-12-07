@@ -22,6 +22,16 @@ export function applyPageMeta(meta: PageMeta): void {
   const url = SITE_ORIGIN + meta.path;
   document.title = meta.title;
   setMeta('meta[name="description"]', metaTag('name', 'description'), 'content', meta.description);
+  setMeta('meta[property="og:title"]', metaTag('property', 'og:title'), 'content', meta.title);
+  setMeta('meta[property="og:description"]', metaTag('property', 'og:description'), 'content', meta.description);
+  if (meta.noindex) {
+    // Same head as the prerendered page: robots noindex, no canonical URL
+    setMeta('meta[name="robots"]', metaTag('name', 'robots'), 'content', 'noindex');
+    document.head.querySelector('link[rel="canonical"]')?.remove();
+    document.head.querySelector('meta[property="og:url"]')?.remove();
+    return;
+  }
+  document.head.querySelector('meta[name="robots"]')?.remove();
   setMeta(
     'link[rel="canonical"]',
     () => {
@@ -32,15 +42,7 @@ export function applyPageMeta(meta: PageMeta): void {
     'href',
     url
   );
-  setMeta('meta[property="og:title"]', metaTag('property', 'og:title'), 'content', meta.title);
-  setMeta('meta[property="og:description"]', metaTag('property', 'og:description'), 'content', meta.description);
   setMeta('meta[property="og:url"]', metaTag('property', 'og:url'), 'content', url);
-  const robots = document.head.querySelector('meta[name="robots"]');
-  if (meta.noindex) {
-    setMeta('meta[name="robots"]', metaTag('name', 'robots'), 'content', 'noindex');
-  } else if (robots) {
-    robots.remove();
-  }
 }
 
 export function usePageMeta(meta: PageMeta): void {

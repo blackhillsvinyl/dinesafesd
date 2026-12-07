@@ -4,6 +4,8 @@ import Logo from './components/Logo';
 import { useThemePref, setThemePref } from './lib/theme';
 import type { ThemePref } from './lib/theme';
 import { NOT_FOUND_META, STATIC_META } from './lib/meta';
+import { scopeOfPath, scopePath } from './lib/scope';
+import ScopeBanner from './components/ScopeBanner';
 import { usePageMeta } from './lib/usePageMeta';
 import MapPage from './pages/MapPage';
 import SearchPage from './pages/SearchPage';
@@ -46,6 +48,10 @@ export default function App() {
   const navType = useNavigationType();
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
+  // Wyoming pages (and Wyoming restaurant reports) keep their links inside /wy
+  const scope = scopeOfPath(pathname);
+  const home = scopePath(scope, '/');
+  const onWyRoute = scope === 'wy' && !pathname.startsWith('/r/');
 
   // After in-app navigation, start the new page at the top and move focus
   // into it, so keyboard and screen-reader users aren't left on the old link.
@@ -65,18 +71,18 @@ export default function App() {
         Skip to content
       </a>
       <header className="header">
-        <NavLink to="/" className="brand" aria-label="DineSafeSD home">
+        <NavLink to={home} className="brand" aria-label="DineSafeSD home">
           <Logo size={30} />
           <span className="brand-word" aria-hidden="true">
             DineSafe<span className="brand-sd">SD</span>
           </span>
         </NavLink>
         <nav className="nav" aria-label="Main">
-          <NavLink to="/" end>
+          <NavLink to={home} end>
             Map
           </NavLink>
-          <NavLink to="/search">Search</NavLink>
-          <NavLink to="/latest">Latest</NavLink>
+          <NavLink to={scopePath(scope, '/search')}>Search</NavLink>
+          <NavLink to={scopePath(scope, '/latest')}>Latest</NavLink>
           <NavLink to="/about">About</NavLink>
           <button
             type="button"
@@ -89,11 +95,21 @@ export default function App() {
           </button>
         </nav>
       </header>
+      {onWyRoute && <ScopeBanner scope="wy" />}
       <main className="main" id="main" ref={mainRef} tabIndex={-1}>
         <Routes>
-          <Route path="/" element={<MapPage />} />
-          <Route path="/search" element={<StaticPage path="/search"><SearchPage /></StaticPage>} />
-          <Route path="/latest" element={<StaticPage path="/latest"><LatestPage /></StaticPage>} />
+          <Route path="/" element={<MapPage key="sd" scope="sd" />} />
+          <Route path="/search" element={<StaticPage path="/search"><SearchPage key="sd" scope="sd" /></StaticPage>} />
+          <Route path="/latest" element={<StaticPage path="/latest"><LatestPage key="sd" scope="sd" /></StaticPage>} />
+          <Route path={scopePath('wy', '/')} element={<MapPage key="wy" scope="wy" />} />
+          <Route
+            path={scopePath('wy', '/search')}
+            element={<StaticPage path={scopePath('wy', '/search')}><SearchPage key="wy" scope="wy" /></StaticPage>}
+          />
+          <Route
+            path={scopePath('wy', '/latest')}
+            element={<StaticPage path={scopePath('wy', '/latest')}><LatestPage key="wy" scope="wy" /></StaticPage>}
+          />
           <Route path="/r/:id" element={<RestaurantPage />} />
           <Route path="/about" element={<StaticPage path="/about"><AboutPage /></StaticPage>} />
           <Route path="/privacy" element={<StaticPage path="/privacy"><PrivacyPage /></StaticPage>} />

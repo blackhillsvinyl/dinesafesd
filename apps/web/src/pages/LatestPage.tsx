@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
-import { fetchIndex } from '../lib/api';
+import { useScopedIndex } from '../lib/useScopedIndex';
+import { scopeCopy, scopeFeatures } from '../lib/scope';
+import type { Scope } from '../lib/scope';
 import { buildCityOptions, inCity } from '../lib/search';
 import { SCORE_BANDS, getScoreTheme } from '../scoring';
 import { useSavedVersion } from '../lib/saved';
@@ -21,12 +22,10 @@ const TIERS = [
 ];
 
 /** Stream of the most recent inspection reports, newest day first, optionally for one city. */
-export default function LatestPage() {
-  const { data: index, isFetching, isError, refetch } = useQuery({
-    queryKey: ['restaurant-index'],
-    queryFn: fetchIndex,
-    staleTime: 1000 * 60 * 60,
-  });
+export default function LatestPage({ scope = 'sd' }: { scope?: Scope }) {
+  const features = scopeFeatures(scope);
+  const { region } = scopeCopy(scope);
+  const { data: index, isFetching, isError, refetch } = useScopedIndex(scope);
   const [params, setParams] = useSearchParams();
   const city = (params.get('city') ?? '').toLowerCase();
   const tier = TIERS.find((t) => t.key === params.get('score')) ?? null;
@@ -78,7 +77,7 @@ export default function LatestPage() {
   const shown = Math.min(total, FEED_SIZE);
   const where =
     (tier ? (tier.key === 'none' ? ' with no score published' : ` scoring ${tier.label}`) : '') +
-    (cityName ? ` in ${cityName}` : ' across South Dakota and Wyoming');
+    (cityName ? ` in ${cityName}` : ` across ${region}`);
 
   return (
     <div className="page">
@@ -133,7 +132,7 @@ export default function LatestPage() {
           </button>
         )}
       </div>
-      {tier && tier.key !== 'none' && <p className="legend-note">{NO_SCORE_NOTE}</p>}
+      {tier && tier.key !== 'none' && features.showsWyoming && <p className="legend-note">{NO_SCORE_NOTE}</p>}
 
       <p className="result-count" role="status">
         {isFetching && !index
@@ -183,7 +182,7 @@ export default function LatestPage() {
           <h2 className="feed-day">Inspected {format(parseISO(day.date), 'EEEE, MMMM d, yyyy')}</h2>
           <div className="result-list">
             {day.items.map((r) => (
-              <ResultCard key={r.id} restaurant={r} chips />
+              <ResultCard key={r.id} restaurant={r} chips placement={features.listsUnlocated} />
             ))}
           </div>
         </section>

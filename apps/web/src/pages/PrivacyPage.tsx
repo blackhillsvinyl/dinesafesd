@@ -1,3 +1,5 @@
+import { WYOMING_ON_MAIN_SITE as WY } from '../lib/scope';
+
 export default function PrivacyPage() {
   return (
     <div className="page">
@@ -6,7 +8,7 @@ export default function PrivacyPage() {
 
       <p>
         DineSafeSD (&quot;the app&quot;) is a free service that displays public-record restaurant
-        health inspection data for South Dakota and Wyoming. This policy describes what information the app
+        health inspection data for {WY ? 'South Dakota and Wyoming' : 'South Dakota'}. This policy describes what information the app
         does and does not handle.
       </p>
 
@@ -42,8 +44,10 @@ export default function PrivacyPage() {
       <h2>The inspection data</h2>
       <p>
         All restaurant and inspection information shown in the app is public record, published
-        by the South Dakota Department of Health, the City of Sioux Falls Health Department and
-        the Wyoming Department of Agriculture.
+        by{' '}
+        {WY
+          ? 'the South Dakota Department of Health, the City of Sioux Falls Health Department and the Wyoming Department of Agriculture.'
+          : 'the South Dakota Department of Health and the City of Sioux Falls Health Department.'}
       </p>
 
       <h2>Children</h2>

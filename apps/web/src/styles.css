@@ -1914,3 +1914,25 @@ button {
   font-size: 22px;
   letter-spacing: 0;
 }
+
+/* ---------- Wyoming preview: on the map or not yet located ---------- */
+.sp-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.place-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.place-tag.on-map {
+  color: var(--ink);
+}
+
+.result-card .place-tag {
+  display: block;
+  margin-top: 3px;
+}

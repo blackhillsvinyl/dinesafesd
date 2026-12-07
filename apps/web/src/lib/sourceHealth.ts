@@ -4,6 +4,9 @@ const AGENCY: Record<string, string> = {
   sd_doh: 'South Dakota Department of Health',
   sf_sweeps: 'City of Sioux Falls',
   wy_wda: 'Wyoming Department of Agriculture, Consumer Health Services',
+  wy_laramie_county: 'Cheyenne-Laramie County Health Department',
+  wy_natrona_county: 'Casper-Natrona County Health Department',
+  wy_teton_county: 'Teton County Health Department',
 };
 
 // The pipeline checks each source daily; a few missed days is worth saying.

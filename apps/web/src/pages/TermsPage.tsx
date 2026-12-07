@@ -1,3 +1,5 @@
+import { WYOMING_ON_MAIN_SITE as WY } from '../lib/scope';
+
 export default function TermsPage() {
   return (
     <div className="page">
@@ -8,9 +10,10 @@ export default function TermsPage() {
 
       <h2>Informational purposes only</h2>
       <p>
-        DineSafeSD displays restaurant health inspection data published as public record by the
-        South Dakota Department of Health, the City of Sioux Falls Health Department and the
-        Wyoming Department of Agriculture.
+        DineSafeSD displays restaurant health inspection data published as public record by the{' '}
+        {WY
+          ? 'South Dakota Department of Health, the City of Sioux Falls Health Department and the Wyoming Department of Agriculture.'
+          : 'South Dakota Department of Health and the City of Sioux Falls Health Department.'}
         Inspection results are a snapshot in time: violations may have been corrected on-site,
         scores may have changed since the last inspection shown, and data entry or collection
         errors in the underlying government sources are possible. The app is provided for
@@ -28,7 +31,7 @@ export default function TermsPage() {
       <h2>Not affiliated with government</h2>
       <p>
         DineSafeSD is an independent app and is not affiliated with, endorsed by, or operated by
-        the State of South Dakota, the State of Wyoming, the City of Sioux Falls, or any
+        the State of South Dakota, {WY ? 'the State of Wyoming, ' : ''}the City of Sioux Falls, or any
         government agency.
       </p>
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildSitemap, headBlock, renderPage, robotsTxt, safeJson } from '../html';
-import { restaurantJsonLd, restaurantMeta } from '../../src/lib/meta';
+import { buildSitemap, headBlock, renderPage, robotsTxt, safeJson, sitemapEntry } from '../html';
+import { STATIC_META, restaurantJsonLd, restaurantMeta } from '../../src/lib/meta';
 import type { RestaurantDetail } from '../../src/types';
 
 const SHELL = `<html><head>
@@ -112,5 +112,57 @@ describe('sitemap and robots', () => {
 
   it('points robots at the sitemap', () => {
     expect(robotsTxt()).toContain('Sitemap: https://dinesafesd.com/sitemap.xml');
+  });
+});
+
+describe('Wyoming pages stay out of search engines while Wyoming is concealed', () => {
+  const wyDetail: RestaurantDetail = {
+    ...detail,
+    id: 'wy_wda_bloomers-llc-224-s-main-st-lusk',
+    name: 'BLOOMERS, LLC',
+    city: 'Lusk',
+    state: 'WY',
+    source: 'wy_wda',
+    latest_score: null,
+    latest_compliance: 'in',
+    inspections: [{ ...detail.inspections[0], score: null, compliance: 'in' }],
+  };
+
+  it('marks a Wyoming restaurant page noindex, with no canonical', () => {
+    const meta = restaurantMeta(wyDetail);
+    expect(meta.noindex).toBe(true);
+    const head = headBlock(meta);
+    expect(head).toContain('<meta name="robots" content="noindex" />');
+    expect(head).not.toContain('rel="canonical"');
+    expect(head).not.toContain('og:url');
+  });
+
+  it('lets a Wyoming restaurant page be indexed once Wyoming is switched on', () => {
+    expect(restaurantMeta(wyDetail, true).noindex).toBeFalsy();
+  });
+
+  it('leaves South Dakota restaurant pages indexable', () => {
+    expect(restaurantMeta(detail).noindex).toBeFalsy();
+    expect(headBlock(restaurantMeta(detail))).not.toContain('noindex');
+  });
+
+  it('keeps /wy pages and Wyoming restaurants out of the sitemap, and everything else in', () => {
+    expect(sitemapEntry(STATIC_META['/wy'], '2026-12-01')).toBeNull();
+    expect(sitemapEntry(STATIC_META['/wy/search'], '2026-12-01')).toBeNull();
+    expect(sitemapEntry(STATIC_META['/wy/latest'], '2026-12-01')).toBeNull();
+    expect(sitemapEntry(restaurantMeta(wyDetail), '2026-11-19')).toBeNull();
+    expect(sitemapEntry(STATIC_META['/'], '2026-12-01')).toEqual({ path: '/', lastmod: '2026-12-01' });
+    expect(sitemapEntry(restaurantMeta(detail), '2026-07-20')).toEqual({
+      path: '/r/sd_doh_test-cafe-1-main-st-pierre',
+      lastmod: '2026-07-20',
+    });
+    const xml = buildSitemap(
+      [STATIC_META['/'], STATIC_META['/wy'], restaurantMeta(detail), restaurantMeta(wyDetail)]
+        .map((m) => sitemapEntry(m, null))
+        .filter((e) => e !== null)
+    );
+    expect(xml).not.toContain('/wy');
+    expect(xml).not.toContain('wy_');
+    expect(xml).toContain('/r/sd_doh_test-cafe-1-main-st-pierre');
   });
 });

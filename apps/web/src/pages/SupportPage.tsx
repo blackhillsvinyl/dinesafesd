@@ -1,3 +1,5 @@
+import { WYOMING_ON_MAIN_SITE as WY } from '../lib/scope';
+
 export default function SupportPage() {
   return (
     <div className="page">
@@ -10,10 +12,9 @@ export default function SupportPage() {
 
       <h2>About the data</h2>
       <p>
-        Inspection results come directly from the South Dakota Department of Health, the City
-        of Sioux Falls Health Department and the Wyoming Department of Agriculture, and are
-        refreshed daily. If a result looks wrong, it may reflect the most recent official
-        record — you can verify with the source agency.
+        {WY
+          ? 'Inspection results come directly from the South Dakota Department of Health, the City of Sioux Falls Health Department and the Wyoming Department of Agriculture, and are refreshed daily. If a result looks wrong, it may reflect the most recent official record — you can verify with the source agency.'
+          : 'Inspection results come directly from the South Dakota Department of Health and the City of Sioux Falls Health Department and are refreshed daily. If a score looks wrong, it may reflect the most recent official record — you can verify with the source agency.'}
       </p>
 
       <h2>Restaurant owners</h2>

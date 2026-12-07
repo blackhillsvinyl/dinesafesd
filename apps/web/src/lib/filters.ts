@@ -1,4 +1,5 @@
 import { rowResult } from './compliance';
+import { mapPlacement } from './geo';
 import type { ScoreTheme } from '../scoring';
 import { getScoreTheme } from '../scoring';
 import type { Restaurant } from '../types';
@@ -75,4 +76,24 @@ export function matchesScoreBand(
   if (band.key === 'none') return score == null;
   // same band lookup the map and legend use, so the filter can't drift
   return score == null || getScoreTheme(score) === band.theme;
+}
+
+/** Listing filter: everything, only places on the map, or only places not yet located. */
+export type PlacementFilter = 'all' | 'on-map' | 'not-located';
+
+export const PLACEMENT_FILTERS: { key: PlacementFilter; label: string }[] = [
+  { key: 'all', label: 'All places' },
+  { key: 'on-map', label: 'On the map' },
+  { key: 'not-located', label: 'Not on the map yet' },
+];
+
+export function parsePlacementFilter(value: string | null | undefined): PlacementFilter {
+  return value === 'on-map' || value === 'not-located' ? value : 'all';
+}
+
+export function matchesPlacement(
+  r: Pick<Restaurant, 'geo_precision' | 'latest_inspection_date'>,
+  f: PlacementFilter
+): boolean {
+  return f === 'all' || mapPlacement(r) === f;
 }

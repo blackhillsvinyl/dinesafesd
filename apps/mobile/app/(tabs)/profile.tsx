@@ -2,6 +2,7 @@ import { StyleSheet, View, Text, ScrollView, Linking, Pressable, Image } from 'r
 import { formatDistanceToNow } from 'date-fns';
 import { useDataFreshness } from '../../hooks/useDataFreshness';
 import { WEB_BASE_URL, SUPPORT_EMAIL } from '../../constants/links';
+import { WYOMING_IN_APP } from '../../constants/scope';
 
 export default function AboutScreen() {
   const { data: lastUpdated } = useDataFreshness();
@@ -19,9 +20,9 @@ export default function AboutScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>About</Text>
         <Text style={styles.bodyText}>
-          DineSafeSD lets you browse restaurant health inspection results across
-          South Dakota and Wyoming. Search by name or location, view scores and
-          compliance results, and read detailed inspection reports — all in one place.
+          {WYOMING_IN_APP
+            ? 'DineSafeSD lets you browse restaurant health inspection results across South Dakota and Wyoming. Search by name or location, view scores and compliance results, and read detailed inspection reports — all in one place.'
+            : 'DineSafeSD lets you browse restaurant health inspection results across South Dakota. Search by name or location, view scores, and read detailed inspection reports — all in one place.'}
         </Text>
       </View>
 
@@ -29,12 +30,9 @@ export default function AboutScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Data Source</Text>
         <Text style={styles.bodyText}>
-          Inspection data is public record, sourced from the South Dakota
-          Department of Health (covering all 66 counties), the City of
-          Sioux Falls Health Department&apos;s SWEEPS program, and the Wyoming
-          Department of Agriculture, Consumer Health Services. Wyoming
-          publishes an in or out of compliance result instead of a score.
-          Data is refreshed daily.
+          {WYOMING_IN_APP
+            ? "Inspection data is public record, sourced from the South Dakota Department of Health (covering all 66 counties), the City of Sioux Falls Health Department's SWEEPS program, and the Wyoming Department of Agriculture, Consumer Health Services. Wyoming publishes an in or out of compliance result instead of a score. Data is refreshed daily."
+            : "Inspection data is public record, sourced from the South Dakota Department of Health (covering all 66 counties) and the City of Sioux Falls Health Department's SWEEPS program. Data is refreshed daily."}
         </Text>
         {lastUpdated && (
           <Text style={styles.freshness}>

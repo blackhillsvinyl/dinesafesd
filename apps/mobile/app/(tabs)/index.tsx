@@ -36,6 +36,7 @@ import { SortFilterBar } from '../../components/map/SortFilterBar';
 import { FilterSheet } from '../../components/search/FilterSheet';
 import type { FilterState, SortOption } from '../../types';
 import { getResultTheme, resultPinText, isPerfectScore } from '../../utils/scoring';
+import { MAP_AREA } from '../../constants/scope';
 
 if (MapLibreGL) MapLibreGL.setAccessToken(null);
 const MAP_AVAILABLE = !!MapLibreGL;
@@ -62,9 +63,10 @@ async function geocodePlace(
   }
 }
 
-// South Dakota and Wyoming (mirrors apps/web/src/lib/mapView.ts)
-const COVERAGE = { west: -111.06, south: 40.99, east: -96.44, north: 45.95 };
-// Opening view: fit both states
+// South Dakota while Wyoming is hidden; both states once WYOMING_IN_APP is
+// switched on (mirrors apps/web/src/lib/scope.ts)
+const COVERAGE = MAP_AREA.coverage;
+// Opening view: fit the whole area
 const COVERAGE_CAMERA = {
   bounds: {
     ne: [COVERAGE.east, COVERAGE.north],
@@ -75,13 +77,10 @@ const COVERAGE_CAMERA = {
     paddingBottom: 20,
   },
 };
-// The farthest the map can pan: 2° east and west of the coverage box; much
-// more north and south so a portrait phone can still fit both states.
-const MAX_BOUNDS = { ne: [-94.44, 56], sw: [-113.06, 31] };
-const MIN_ZOOM = 3.5;
-// Middle of the coverage box, and roughly the zoom that fits it on a phone
-const DEFAULT_CENTER: [number, number] = [-103.75, 43.47];
-const DEFAULT_ZOOM = 4;
+const MAX_BOUNDS = MAP_AREA.maxBounds;
+const MIN_ZOOM = MAP_AREA.minZoom;
+const DEFAULT_CENTER: [number, number] = MAP_AREA.defaultCenter;
+const DEFAULT_ZOOM = MAP_AREA.defaultZoom;
 // About a 30-mile-wide view: the user's town
 const LOCATION_START_ZOOM = 11;
 
@@ -114,8 +113,8 @@ export default function MapScreen() {
   const [sort, setSort] = useState<SortOption>('distance');
   const filterSheetRef = useRef<BottomSheet>(null);
 
-  // Wide enough to reach every corner of both states from the middle
-  const [radiusMiles, setRadiusMiles] = useState(450);
+  // Wide enough to reach every corner of the area from the middle
+  const [radiusMiles, setRadiusMiles] = useState(MAP_AREA.maxRadiusMiles);
   const [zoomLevel, setZoomLevel] = useState(DEFAULT_ZOOM);
   const isAnimatingRef = useRef(false);
 
@@ -150,8 +149,8 @@ export default function MapScreen() {
       const loc = await Location.getCurrentPositionAsync({});
       const c = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
       setUserLocation(c);
-      // Inside the South Dakota and Wyoming box: open on the user's town. Anywhere
-      // else, stay on the two-state view.
+      // Inside the area: open on the user's town. Anywhere else, stay on the
+      // whole-area view.
       if (inCoverage(c.longitude, c.latitude)) {
         setCenter([c.longitude, c.latitude]);
         cameraRef.current?.setCamera({
@@ -320,7 +319,7 @@ export default function MapScreen() {
               else if (zoom >= 10) setRadiusMiles(30);
               else if (zoom >= 8) setRadiusMiles(75);
               else if (zoom >= 6) setRadiusMiles(200);
-              else setRadiusMiles(450);
+              else setRadiusMiles(MAP_AREA.maxRadiusMiles);
             }, 500);
           }}
         >

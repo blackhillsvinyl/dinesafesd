@@ -4,7 +4,8 @@
 // app whenever data changes, these pages stay in step with the data.
 //
 //   dist/r/<id>.html   one per restaurant: unique head tags + the full report
-//   dist/<route>.html  search, latest, about, privacy, terms, support
+//   dist/<route>.html  search, latest, about, privacy, terms, support, and the
+//                      Wyoming preview (wy.html, wy/search.html, wy/latest.html)
 //   dist/404.html      real 404 for unknown URLs (also turns off the host's
 //                      "serve index.html for everything" SPA fallback)
 //   dist/sitemap.xml, dist/robots.txt
@@ -15,40 +16,46 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import RestaurantReport from '../src/components/RestaurantReport';
 import Logo from '../src/components/Logo';
+import ScopeBanner from '../src/components/ScopeBanner';
 import {
-  HOME_INTRO,
   NOT_FOUND_META,
   STATIC_META,
   restaurantJsonLd,
   restaurantMeta,
-  restaurantPath,
 } from '../src/lib/meta';
+import { isWyomingRecord, scopeCopy, scopeOfPath, scopePath } from '../src/lib/scope';
+import type { Scope } from '../src/lib/scope';
 import type { RestaurantDetail, RestaurantIndex } from '../src/types';
-import { buildSitemap, renderPage, robotsTxt } from './html';
+import { buildSitemap, renderPage, robotsTxt, sitemapEntry } from './html';
 import type { SitemapEntry } from './html';
 
 const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(webDir, 'dist');
 const dataDir = path.join(webDir, 'public', 'data');
 
-/** Header + main frame matching src/App.tsx, with plain links (no router). */
-function Shell({ children }: { children: ReactNode }) {
+/**
+ * Header + main frame matching src/App.tsx, with plain links (no router).
+ * Wyoming pages link within /wy; /wy routes also carry the preview banner.
+ */
+function Shell({ scope = 'sd', banner = false, children }: { scope?: Scope; banner?: boolean; children: ReactNode }) {
+  const home = scopePath(scope, '/');
   return (
     <div className="app">
       <header className="header">
-        <a href="/" className="brand" aria-label="DineSafeSD home">
+        <a href={home} className="brand" aria-label="DineSafeSD home">
           <Logo size={30} />
           <span className="brand-word" aria-hidden="true">
             DineSafe<span className="brand-sd">SD</span>
           </span>
         </a>
         <nav className="nav" aria-label="Main">
-          <a href="/">Map</a>
-          <a href="/search">Search</a>
-          <a href="/latest">Latest</a>
+          <a href={home}>Map</a>
+          <a href={scopePath(scope, '/search')}>Search</a>
+          <a href={scopePath(scope, '/latest')}>Latest</a>
           <a href="/about">About</a>
         </nav>
       </header>
+      {banner && <ScopeBanner scope={scope} />}
       <main className="main" id="main">
         {children}
       </main>
@@ -56,27 +63,30 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-function Placeholder({ heading, text }: { heading: string; text: string }) {
+function Placeholder({ scope = 'sd', heading, text }: { scope?: Scope; heading: string; text: string }) {
   return (
     <div className="page">
       <h1>{heading}</h1>
       <p>{text}</p>
       <p>
-        <a href="/">Map</a> · <a href="/search">Search restaurants</a> ·{' '}
-        <a href="/latest">Latest reports</a> · <a href="/about">About the data</a>
+        <a href={scopePath(scope, '/')}>Map</a> · <a href={scopePath(scope, '/search')}>Search restaurants</a> ·{' '}
+        <a href={scopePath(scope, '/latest')}>Latest reports</a> · <a href="/about">About the data</a>
       </p>
     </div>
   );
 }
 
 const HEADINGS: Record<string, string> = {
-  '/': 'South Dakota and Wyoming restaurant health inspections',
+  '/': `${scopeCopy('sd').region} restaurant health inspections`,
   '/search': 'Search restaurants',
   '/latest': 'Latest reports',
   '/about': 'About DineSafeSD',
   '/privacy': 'Privacy Policy',
   '/terms': 'Terms of Use',
   '/support': 'Support',
+  [scopePath('wy', '/')]: `${scopeCopy('wy').region} restaurant health inspections`,
+  [scopePath('wy', '/search')]: `Search ${scopeCopy('wy').region} restaurants`,
+  [scopePath('wy', '/latest')]: `Latest ${scopeCopy('wy').region} reports`,
 };
 
 function main() {
@@ -88,14 +98,20 @@ function main() {
 
   // Static routes
   for (const [route, meta] of Object.entries(STATIC_META)) {
+    const scope = scopeOfPath(route);
+    if (!HEADINGS[route]) throw new Error(`No prerender heading for ${route}`);
     const body = renderToStaticMarkup(
-      <Shell>
-        <Placeholder heading={HEADINGS[route]} text={route === '/' ? HOME_INTRO : meta.description} />
+      <Shell scope={scope} banner={scope === 'wy'}>
+        <Placeholder scope={scope} heading={HEADINGS[route]} text={meta.description} />
       </Shell>
     );
+    // "/wy" → wy.html and "/wy/search" → wy/search.html: Cloudflare Pages
+    // serves each at its extensionless path.
     const file = route === '/' ? 'index.html' : `${route.slice(1)}.html`;
+    mkdirSync(path.dirname(path.join(dist, file)), { recursive: true });
     writeFileSync(path.join(dist, file), renderPage(shell, { meta, body, updatedAt }));
-    sitemap.push({ path: meta.path, lastmod: updatedAt.slice(0, 10) });
+    const entry = sitemapEntry(meta, updatedAt.slice(0, 10));
+    if (entry) sitemap.push(entry);
   }
 
   writeFileSync(
@@ -123,7 +139,7 @@ function main() {
     }
     const meta = restaurantMeta(detail);
     const body = renderToStaticMarkup(
-      <Shell>
+      <Shell scope={isWyomingRecord(detail) ? 'wy' : 'sd'}>
         <RestaurantReport restaurant={detail} dataUpdatedAt={updatedAt} />
       </Shell>
     );
@@ -137,7 +153,8 @@ function main() {
         kind: 'restaurant',
       })
     );
-    sitemap.push({ path: restaurantPath(detail.id), lastmod: detail.latest_inspection_date });
+    const entry = sitemapEntry(meta, detail.latest_inspection_date);
+    if (entry) sitemap.push(entry);
     written++;
   }
 

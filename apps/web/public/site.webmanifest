@@ -1,7 +1,7 @@
 {
   "name": "DineSafeSD — SD Restaurant Health Inspections",
   "short_name": "DineSafeSD",
-  "description": "Restaurant health inspection results across South Dakota and Wyoming.",
+  "description": "Restaurant health inspection scores across South Dakota.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b1120",

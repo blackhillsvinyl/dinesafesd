@@ -207,5 +207,13 @@ export function latestStatusLabel(s: LatestStatus): string {
 export const SCORE_VS_CRITICAL =
   'A high score can still include a critical violation. The score reflects the points deducted across the whole inspection; “critical” describes the kind of violation.';
 
+/** The critical-filter note for South Dakota records alone (Wyoming concealed). */
+export const CRITICAL_FILTER_NOTE_SD =
+  'Only Sioux Falls reports and South Dakota scoresheets mark violations critical. The South Dakota portal, the source of most statewide latest inspections, does not publish a severity.';
+
+export function criticalFilterNote(showsWyoming: boolean): string {
+  return showsWyoming ? CRITICAL_FILTER_NOTE : CRITICAL_FILTER_NOTE_SD;
+}
+
 export const CRITICAL_FILTER_NOTE =
   'Only Sioux Falls reports and South Dakota scoresheets mark violations critical. The South Dakota portal, the source of most statewide latest inspections, does not publish a severity, and neither do Wyoming records.';

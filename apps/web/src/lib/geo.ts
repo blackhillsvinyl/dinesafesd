@@ -24,3 +24,22 @@ export function isMappable(
 ): boolean {
   return isVerifiedLocation(r) && !possiblyClosed(r);
 }
+
+/**
+ * Where a place stands relative to the map: pinned, not yet located (no
+ * verified coordinates), or located but left off because it may have closed.
+ */
+export type MapPlacement = 'on-map' | 'not-located' | 'off-map';
+
+export function mapPlacement(
+  r: Pick<Restaurant, 'geo_precision' | 'latest_inspection_date'>
+): MapPlacement {
+  if (!isVerifiedLocation(r)) return 'not-located';
+  return possiblyClosed(r) ? 'off-map' : 'on-map';
+}
+
+export const PLACEMENT_LABEL: Record<MapPlacement, string> = {
+  'on-map': 'On the map',
+  'not-located': 'Not on the map yet',
+  'off-map': 'Not on the map: no recent inspection',
+};

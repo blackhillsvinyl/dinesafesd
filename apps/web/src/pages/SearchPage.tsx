@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { fetchIndex } from '../lib/api';
+import { useScopedIndex } from '../lib/useScopedIndex';
 import { buildCityOptions, buildSearchIndex, inCity, searchRestaurants, normalize } from '../lib/search';
 import ResultCard from '../components/ResultCard';
-import { CRITICAL_FILTER_NOTE } from '../lib/inspection';
+import { criticalFilterNote } from '../lib/inspection';
 import LoadError, { SourceNotices } from '../components/LoadError';
 import { sourceNotices } from '../lib/sourceHealth';
 import {
@@ -14,8 +13,17 @@ import {
   watchCount,
   useSavedVersion,
 } from '../lib/saved';
-import { NO_SCORE_NOTE, isOutOfCompliance, matchesScoreFilter } from '../lib/filters';
-import type { ScoreFilter } from '../lib/filters';
+import {
+  NO_SCORE_NOTE,
+  PLACEMENT_FILTERS,
+  isOutOfCompliance,
+  matchesPlacement,
+  matchesScoreFilter,
+  parsePlacementFilter,
+} from '../lib/filters';
+import type { PlacementFilter, ScoreFilter } from '../lib/filters';
+import { scopeFeatures, scopePath } from '../lib/scope';
+import type { Scope } from '../lib/scope';
 
 type SortOrder = 'relevance' | 'best' | 'worst' | 'recent' | 'name';
 type SavedFilter = 'none' | 'favorites' | 'watching';
@@ -35,11 +43,12 @@ const SCORE_LABEL: Record<ScoreFilter, string> = {
 
 const RESULT_LIMIT = 100;
 
-export default function SearchPage() {
+export default function SearchPage({ scope = 'sd' }: { scope?: Scope }) {
+  const features = scopeFeatures(scope);
   // The query and city live in the URL so Back from a report restores them
   const [params, setParams] = useSearchParams();
   const city = (params.get('city') ?? '').toLowerCase();
-  type ParamKey = 'q' | 'city' | 'score' | 'critical' | 'compliance' | 'saved' | 'sort';
+  type ParamKey = 'q' | 'city' | 'score' | 'critical' | 'compliance' | 'saved' | 'sort' | 'map';
   const setParam = (key: ParamKey, value: string) => {
     setParams(
       (prev) => {
@@ -66,11 +75,15 @@ export default function SearchPage() {
   const setScore = (v: ScoreFilter) => setParam('score', v === 'all' ? '' : v);
   const criticalOnly = params.get('critical') === '1';
   const setCriticalOnly = (v: boolean) => setParam('critical', v ? '1' : '');
-  const hideOut = params.get('compliance') === 'hide';
+  // Only where compliance results are shown; elsewhere the setting is ignored
+  const hideOut = features.showsWyoming && params.get('compliance') === 'hide';
   const setHideOut = (v: boolean) => setParam('compliance', v ? 'hide' : '');
   const savedParam = params.get('saved');
   const savedOnly: SavedFilter = savedParam === 'favorites' || savedParam === 'watching' ? savedParam : 'none';
   const setSavedOnly = (v: SavedFilter) => setParam('saved', v === 'none' ? '' : v);
+  // On the map or not yet located (Wyoming preview only)
+  const placement: PlacementFilter = features.listsUnlocated ? parsePlacementFilter(params.get('map')) : 'all';
+  const setPlacement = (v: PlacementFilter) => setParam('map', v === 'all' ? '' : v);
   const sortParam = params.get('sort');
   const sort: SortOrder =
     sortParam === 'best' || sortParam === 'worst' || sortParam === 'recent' || sortParam === 'name' ? sortParam : 'relevance';
@@ -78,11 +91,7 @@ export default function SearchPage() {
   const [moreOpen, setMoreOpen] = useState(false);
   const savedVersion = useSavedVersion();
 
-  const { data: index, isFetching, isError, refetch } = useQuery({
-    queryKey: ['restaurant-index'],
-    queryFn: fetchIndex,
-    staleTime: 1000 * 60 * 60,
-  });
+  const { data: index, isFetching, isError, refetch } = useScopedIndex(scope);
 
   const searchIndex = useMemo(
     () => (index ? buildSearchIndex(index.restaurants) : []),
@@ -94,7 +103,7 @@ export default function SearchPage() {
   const hasQuery = normalize(query).length >= 2;
   const secondaryCount =
     (score !== 'all' ? 1 : 0) + (criticalOnly ? 1 : 0) + (hideOut ? 1 : 0) + (savedOnly !== 'none' ? 1 : 0);
-  const hasFilter = city !== '' || secondaryCount > 0;
+  const hasFilter = city !== '' || placement !== 'all' || secondaryCount > 0;
 
   const clearParams = (keys: ParamKey[]) =>
     setParams(
@@ -106,7 +115,7 @@ export default function SearchPage() {
       { replace: true }
     );
   const clearSecondary = () => clearParams(['score', 'critical', 'compliance', 'saved']);
-  const clearFilters = () => clearParams(['score', 'critical', 'compliance', 'saved', 'city']);
+  const clearFilters = () => clearParams(['score', 'critical', 'compliance', 'saved', 'city', 'map']);
 
   const { results, total } = useMemo(() => {
     if (!index || (!hasQuery && !hasFilter)) return { results: undefined, total: 0 };
@@ -114,6 +123,7 @@ export default function SearchPage() {
       ? searchRestaurants(searchIndex, query, Infinity)
       : [...index.restaurants];
     if (city) list = list.filter((r) => inCity(r, city));
+    if (placement !== 'all') list = list.filter((r) => matchesPlacement(r, placement));
     if (criticalOnly) list = list.filter((r) => r.has_critical_violations);
     if (savedOnly === 'favorites') list = list.filter((r) => isFavorite(r.id));
     if (savedOnly === 'watching') list = list.filter((r) => isWatched(r.id));
@@ -128,11 +138,16 @@ export default function SearchPage() {
     return { results: list.slice(0, RESULT_LIMIT), total: list.length };
     // savedVersion re-filters when hearts/watches change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, searchIndex, query, hasQuery, hasFilter, city, score, criticalOnly, hideOut, savedOnly, sort, savedVersion]);
+  }, [index, searchIndex, query, hasQuery, hasFilter, city, placement, score, criticalOnly, hideOut, savedOnly, sort, savedVersion]);
 
   // Active selections stay visible (and removable) even with "More filters" closed
   const active: { label: string; remove: () => void }[] = [];
   if (city) active.push({ label: `City: ${cityName}`, remove: () => setParam('city', '') });
+  if (placement !== 'all')
+    active.push({
+      label: PLACEMENT_FILTERS.find((f) => f.key === placement)!.label,
+      remove: () => setPlacement('all'),
+    });
   if (score !== 'all') active.push({ label: SCORE_LABEL[score], remove: () => setScore('all') });
   if (criticalOnly)
     active.push({ label: 'Critical violations on latest inspection', remove: () => setCriticalOnly(false) });
@@ -203,6 +218,22 @@ export default function SearchPage() {
         >
           More filters{secondaryCount ? ` (${secondaryCount})` : ''}
         </button>
+        {features.listsUnlocated && (
+          <label className="field field-inline">
+            <span className="field-label">Map</span>
+            <select
+              className="filter-select"
+              value={placement}
+              onChange={(e) => setPlacement(e.target.value as PlacementFilter)}
+            >
+              {PLACEMENT_FILTERS.map((f) => (
+                <option key={f.key} value={f.key}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field field-inline">
           <span className="field-label">Sort</span>
           <select
@@ -236,7 +267,7 @@ export default function SearchPage() {
                 </button>
               ))}
             </div>
-            {score !== 'all' && <p className="legend-note">{NO_SCORE_NOTE}</p>}
+            {score !== 'all' && features.showsWyoming && <p className="legend-note">{NO_SCORE_NOTE}</p>}
           </div>
           <div role="group" aria-labelledby="sf-insp">
             <div className="mf-label" id="sf-insp">Latest inspection</div>
@@ -249,16 +280,18 @@ export default function SearchPage() {
               >
                 <span aria-hidden="true">⚠</span>Critical violations
               </button>
-              <button
-                type="button"
-                className={`filter-chip${hideOut ? ' active' : ''}`}
-                aria-pressed={hideOut}
-                onClick={() => setHideOut(!hideOut)}
-              >
-                Hide out of compliance
-              </button>
+              {features.showsWyoming && (
+                <button
+                  type="button"
+                  className={`filter-chip${hideOut ? ' active' : ''}`}
+                  aria-pressed={hideOut}
+                  onClick={() => setHideOut(!hideOut)}
+                >
+                  Hide out of compliance
+                </button>
+              )}
             </div>
-            <p className="legend-note">{CRITICAL_FILTER_NOTE}</p>
+            <p className="legend-note">{criticalFilterNote(features.showsWyoming)}</p>
           </div>
           <div role="group" aria-labelledby="sf-saved">
             <div className="mf-label" id="sf-saved">Saved on this device</div>
@@ -311,7 +344,9 @@ export default function SearchPage() {
       </p>
 
       <div className="result-list">
-        {results?.map((r) => <ResultCard key={r.id} restaurant={r} date />)}
+        {results?.map((r) => (
+          <ResultCard key={r.id} restaurant={r} date placement={features.listsUnlocated} />
+        ))}
       </div>
 
       {results && results.length === 0 && (
@@ -349,7 +384,7 @@ export default function SearchPage() {
                 Clear search text
               </button>
             )}
-            <Link className="filter-chip" to="/">
+            <Link className="filter-chip" to={scopePath(scope, '/')}>
               Browse the map
             </Link>
           </div>
@@ -357,7 +392,11 @@ export default function SearchPage() {
       )}
 
       {results === undefined && index && (
-        <p className="page-lede">Type a name, pick a city, or open More filters to browse.</p>
+        <p className="page-lede">
+          {features.listsUnlocated
+            ? 'Type a name, pick a city, choose On the map or Not on the map yet, or open More filters to browse.'
+            : 'Type a name, pick a city, or open More filters to browse.'}
+        </p>
       )}
     </div>
   );

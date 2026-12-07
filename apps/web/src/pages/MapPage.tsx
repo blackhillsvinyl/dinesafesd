@@ -3,35 +3,37 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useQuery } from '@tanstack/react-query';
-import { fetchIndex } from '../lib/api';
+import { useScopedIndex } from '../lib/useScopedIndex';
 import { SCORE_BANDS, NO_SCORE_THEME, COMPLIANCE_THEMES } from '../scoring';
 import { COMPLIANCE_LABEL, RESULT_TIER_COLORS } from '../lib/compliance';
 import { dotLabel, tierCounts, toFeatureCollection } from '../lib/mapFeatures';
 import QuickView from '../components/QuickView';
 import StackPicker from '../components/StackPicker';
 import ResultPill from '../components/ResultPill';
+import PlaceTag from '../components/PlaceTag';
 import CitySearch, { buildCityList } from '../components/CitySearch';
 import type { CityEntry, CitySearchHandle } from '../components/CitySearch';
-import { isMappable, isVerifiedLocation } from '../lib/geo';
+import { isMappable, isVerifiedLocation, mapPlacement } from '../lib/geo';
 import { CATEGORY_VISUALS } from '../violationCategories';
 import { isFavorite, favoriteCount, useSavedVersion } from '../lib/saved';
 import { useEffectiveDark } from '../lib/theme';
-import { HOME_INTRO, STATIC_META } from '../lib/meta';
-import { CRITICAL_FILTER_NOTE } from '../lib/inspection';
+import { scopeMeta } from '../lib/meta';
+import { criticalFilterNote } from '../lib/inspection';
 import { sourceNotices } from '../lib/sourceHealth';
 import { cityKey } from '../lib/search';
-import {
-  COVERAGE_BOUNDS,
-  MAX_BOUNDS,
-  MIN_ZOOM,
-  OUT_OF_AREA_NOTICE,
-  locationStartCamera,
-  shouldStartAtLocation,
-} from '../lib/mapView';
+import { inCoverage, locationStartCamera, shouldStartAtLocation } from '../lib/mapView';
 import type { LocationPermission } from '../lib/mapView';
-import { NO_FILTERS, NO_SCORE_NOTE, activeMapFilterCount, passesMapFilters } from '../lib/filters';
-import type { MapFilters } from '../lib/filters';
+import { coverageFor, scopeCopy, scopeFeatures, scopePath } from '../lib/scope';
+import type { Scope } from '../lib/scope';
+import {
+  NO_FILTERS,
+  NO_SCORE_NOTE,
+  PLACEMENT_FILTERS,
+  activeMapFilterCount,
+  matchesPlacement,
+  passesMapFilters,
+} from '../lib/filters';
+import type { MapFilters, PlacementFilter } from '../lib/filters';
 import { usePageMeta } from '../lib/usePageMeta';
 import type { Restaurant } from '../types';
 
@@ -89,21 +91,28 @@ function donutElement(counts: number[], total: number, dark: boolean): HTMLDivEl
 }
 
 // Survives SPA navigation (e.g. quick view → full report → back), so the map
-// reopens exactly where the user left it instead of resetting to both
-// states. Null until the map has been moved once.
-const savedView: {
+// reopens exactly where the user left it instead of resetting to the whole
+// area. Null until the map has been moved once. One per scope: the main map
+// and the Wyoming map each keep their own view.
+interface SavedView {
   center: [number, number] | null;
   zoom: number | null;
   selectedId: string | null;
-} = { center: null, zoom: null, selectedId: null };
-// The location start runs once per page load: not when returning to the map
-// from a report, and not when the map is rebuilt for a color-scheme change.
-let locationStartTried = false;
+}
+const savedViews: Record<Scope, SavedView> = {
+  sd: { center: null, zoom: null, selectedId: null },
+  wy: { center: null, zoom: null, selectedId: null },
+};
+// The location start runs once per page load and scope: not when returning
+// to the map from a report, and not when the map is rebuilt for a
+// color-scheme change.
+const locationStartTried: Record<Scope, boolean> = { sd: false, wy: false };
 // The "Near me" button zooms closer than the start-up move does
 const NEAR_ME_FIT = { maxZoom: 15 };
 
 // Like the camera, the chosen filters survive a trip to a report and back
-let savedFilters: MapFilters = NO_FILTERS;
+const savedFilters: Record<Scope, MapFilters> = { sd: NO_FILTERS, wy: NO_FILTERS };
+const savedPlacement: Record<Scope, PlacementFilter> = { sd: 'all', wy: 'all' };
 
 type Panel = 'none' | 'filters' | 'legend' | 'list';
 
@@ -125,15 +134,21 @@ function introHidden(): boolean {
 
 let legendShown = false;
 
-const [INTRO_LEAD, ...INTRO_REST] = HOME_INTRO.split('. ');
-
-export default function MapPage() {
-  usePageMeta(STATIC_META['/']);
+export default function MapPage({ scope = 'sd' }: { scope?: Scope }) {
+  const meta = scopeMeta(scope, '/');
+  usePageMeta(meta);
+  const copy = scopeCopy(scope);
+  const features = scopeFeatures(scope);
+  const coverage = coverageFor(scope);
+  const savedView = savedViews[scope];
+  const [INTRO_LEAD, ...INTRO_REST] = copy.homeIntro.split('. ');
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const geolocateRef = useRef<maplibregl.GeolocateControl | null>(null);
   const byId = useRef<Map<string, Restaurant>>(new Map());
   const mappableRef = useRef<Restaurant[]>([]);
+  // Places with no verified location: listed (Wyoming preview), never pinned
+  const unlocatedRef = useRef<Restaurant[]>([]);
   const dataRef = useRef<GeoJSON.FeatureCollection>({ type: 'FeatureCollection', features: [] });
   const cityBoundsRef = useRef<Map<string, CityEntry>>(new Map());
   const searchRef = useRef<CitySearchHandle>(null);
@@ -142,10 +157,14 @@ export default function MapPage() {
   const triggerRefs = useRef<Partial<Record<Panel, HTMLButtonElement | null>>>({});
   const [selected, setSelected] = useState<Restaurant | null>(null);
   const [stack, setStack] = useState<Restaurant[] | null>(null);
-  const [filters, setFilters] = useState<MapFilters>(savedFilters);
+  const [filters, setFilters] = useState<MapFilters>(savedFilters[scope]);
   useEffect(() => {
-    savedFilters = filters;
-  }, [filters]);
+    savedFilters[scope] = filters;
+  }, [filters, scope]);
+  const [placement, setPlacement] = useState<PlacementFilter>(savedPlacement[scope]);
+  useEffect(() => {
+    savedPlacement[scope] = placement;
+  }, [placement, scope]);
   // First-time visitors on a wide screen get the legend open once; it is
   // not reopened on every return to the map.
   const [panel, setPanel] = useState<Panel>(() => {
@@ -156,6 +175,7 @@ export default function MapPage() {
   const [searching, setSearching] = useState(false);
   const [showIntro, setShowIntro] = useState(() => !introHidden());
   const [shownCount, setShownCount] = useState<number | null>(null);
+  const [unlocatedCount, setUnlocatedCount] = useState(0);
   const [inView, setInView] = useState<Restaurant[]>([]);
   const [listShown, setListShown] = useState(LIST_PAGE);
   const [notice, setNotice] = useState<string | null>(null);
@@ -176,11 +196,7 @@ export default function MapPage() {
   const panelRef = useRef(panel);
   panelRef.current = panel;
 
-  const { data: index, isError, isFetching, refetch } = useQuery({
-    queryKey: ['restaurant-index'],
-    queryFn: fetchIndex,
-    staleTime: 1000 * 60 * 60,
-  });
+  const { data: index, isError, isFetching, refetch } = useScopedIndex(scope);
 
   // Push the latest feature data into every map source. Safe to call any
   // time: no-ops until the style (and thus the sources) actually exists —
@@ -208,8 +224,10 @@ export default function MapPage() {
     const map = mapRef.current;
     if (!map) return;
     const b = map.getBounds();
+    // Not-yet-located places sit at their town's coordinates, so "in view"
+    // means their town is in view.
     setInView(
-      mappableRef.current
+      [...mappableRef.current, ...unlocatedRef.current]
         .filter((r) => b.contains([r.longitude, r.latitude]))
         .sort((x, y) => x.name.localeCompare(y.name))
     );
@@ -229,7 +247,17 @@ export default function MapPage() {
       .filter((r) => passesMapFilters(r, filters, isFavorite));
     byId.current = new Map(index.restaurants.map((r) => [r.id, r]));
     mappableRef.current = mappable;
+    const unlocated = features.listsUnlocated
+      ? index.restaurants.filter(
+          (r) =>
+            mapPlacement(r) === 'not-located' &&
+            inCoverage(r.longitude, r.latitude, coverage.bounds) &&
+            passesMapFilters(r, filters, isFavorite)
+        )
+      : [];
+    unlocatedRef.current = unlocated;
     setShownCount(mappable.length);
+    setUnlocatedCount(unlocated.length);
     dataRef.current = toFeatureCollection(mappable);
     cityBoundsRef.current = new Map(buildCityList(mappable).map((c) => [c.key, c]));
     syncSources(mapRef.current);
@@ -249,8 +277,8 @@ export default function MapPage() {
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const freshLoad = !locationStartTried;
-    locationStartTried = true;
+    const freshLoad = !locationStartTried[scope];
+    locationStartTried[scope] = true;
     const hasSavedView = savedView.center !== null;
     let cancelled = false;
     // True only while the start-up move is in flight: its outcome is never
@@ -260,22 +288,19 @@ export default function MapPage() {
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: dark ? DARK_STYLE : LIGHT_STYLE,
-      // Resume where the user left off; otherwise open on both states
+      // Resume where the user left off; otherwise open on the whole area
       ...(savedView.center && savedView.zoom != null
         ? { center: savedView.center, zoom: savedView.zoom }
-        : { bounds: COVERAGE_BOUNDS, fitBoundsOptions: { padding: 20 } }),
-      minZoom: MIN_ZOOM,
+        : { bounds: coverage.bounds, fitBoundsOptions: { padding: 20 } }),
+      minZoom: coverage.minZoom,
       maxZoom: 19,
-      maxBounds: MAX_BOUNDS,
+      maxBounds: coverage.maxBounds,
       attributionControl: { compact: true },
     });
     mapRef.current = map;
     // Exposed for end-to-end tests (canvas layers aren't DOM-inspectable)
     (window as unknown as { __map: maplibregl.Map }).__map = map;
-    map.getCanvas().setAttribute(
-      'aria-label',
-      'Map of South Dakota and Wyoming restaurants. Arrow keys pan, plus and minus zoom.'
-    );
+    map.getCanvas().setAttribute('aria-label', copy.mapLabel);
     // Zoom buttons sit bottom-right so the search and filter bar owns the top
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     // The control draws the location dot; its icon-only button is hidden in
@@ -313,12 +338,12 @@ export default function MapPage() {
         endAutoLocate();
         return;
       }
-      noticeRef.current(OUT_OF_AREA_NOTICE);
+      noticeRef.current(coverage.outOfArea);
     });
 
     // Open at the visitor's location. The fix is read here first so a
-    // location outside both states leaves the two-state view alone; a fix
-    // inside is handed to the control, which draws the location dot.
+    // location outside the area leaves the opening view alone; a fix inside
+    // is handed to the control, which draws the location dot.
     const startAtLocation = async () => {
       let permission: LocationPermission = 'unknown';
       try {
@@ -336,7 +361,7 @@ export default function MapPage() {
       if (!go || cancelled) return;
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          const camera = locationStartCamera(pos.coords);
+          const camera = locationStartCamera(pos.coords, coverage.bounds);
           if (!camera || cancelled) return;
           autoLocating = true;
           geolocate.options.fitBoundsOptions = { maxZoom: camera.zoom };
@@ -347,7 +372,7 @@ export default function MapPage() {
           }
         },
         () => {
-          /* Refused or timed out: stay on both states and say nothing */
+          /* Refused or timed out: stay on the whole area and say nothing */
         },
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
       );
@@ -722,7 +747,9 @@ export default function MapPage() {
       mapRef.current = null;
       geolocateRef.current = null;
     };
-  }, [dark]);
+    // scope never changes for a mounted page (routes key it); listed for clarity
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dark, scope]);
 
   const flyToCity = (c: CityEntry) => {
     setSelected(null);
@@ -795,6 +822,9 @@ export default function MapPage() {
   }, [selected, stack]);
 
   const refreshed = index ? format(new Date(index.updated_at), 'MMM d, yyyy') : null;
+  const listed = features.listsUnlocated ? inView.filter((r) => matchesPlacement(r, placement)) : inView;
+  const inViewOnMap = inView.filter((r) => mapPlacement(r) === 'on-map').length;
+  const inViewUnlocated = inView.length - inViewOnMap;
   const panelButton = (p: Exclude<Panel, 'none'>, label: string) => (
     <button
       type="button"
@@ -812,7 +842,7 @@ export default function MapPage() {
 
   return (
     <div className="map-page">
-      <h1 className="sr-only">South Dakota and Wyoming restaurant health inspection map</h1>
+      <h1 className="sr-only">{copy.mapHeading}</h1>
       {showIntro && (
         <div className="map-intro">
           <p>
@@ -851,6 +881,8 @@ export default function MapPage() {
             restaurants={index?.restaurants ?? []}
             onPick={flyToCity}
             onPickRestaurant={flyToRestaurant}
+            searchPath={scopePath(scope, '/search')}
+            showPlacement={features.listsUnlocated}
             onOpenChange={(open) => {
               setSearching(open);
               if (open) setPanel('none');
@@ -896,7 +928,7 @@ export default function MapPage() {
                     </button>
                   ))}
                 </div>
-                {filters.minScore !== 'all' && <p className="legend-note">{NO_SCORE_NOTE}</p>}
+                {filters.minScore !== 'all' && features.showsWyoming && <p className="legend-note">{NO_SCORE_NOTE}</p>}
               </div>
               <div role="group" aria-labelledby="mf-saved">
                 <div className="mf-label" id="mf-saved">Saved on this device</div>
@@ -923,18 +955,20 @@ export default function MapPage() {
                   >
                     <span aria-hidden="true">⚠</span>Hide places with critical violations
                   </button>
-                  <button
-                    type="button"
-                    className={`filter-chip${filters.hideOutOfCompliance ? ' active' : ''}`}
-                    aria-pressed={filters.hideOutOfCompliance}
-                    onClick={() =>
-                      setFilters((f) => ({ ...f, hideOutOfCompliance: !f.hideOutOfCompliance }))
-                    }
-                  >
-                    Hide out of compliance
-                  </button>
+                  {features.showsWyoming && (
+                    <button
+                      type="button"
+                      className={`filter-chip${filters.hideOutOfCompliance ? ' active' : ''}`}
+                      aria-pressed={filters.hideOutOfCompliance}
+                      onClick={() =>
+                        setFilters((f) => ({ ...f, hideOutOfCompliance: !f.hideOutOfCompliance }))
+                      }
+                    >
+                      Hide out of compliance
+                    </button>
+                  )}
                 </div>
-                <p className="legend-note">{CRITICAL_FILTER_NOTE}</p>
+                <p className="legend-note">{criticalFilterNote(features.showsWyoming)}</p>
               </div>
               <div role="group" aria-labelledby="mf-cats">
                 <div className="mf-label" id="mf-cats">Hide places with violations for…</div>
@@ -983,21 +1017,31 @@ export default function MapPage() {
                   No score published
                 </li>
               </ul>
-              <div className="mf-label">Wyoming: published result</div>
-              <ul className="legend-list">
-                <li>
-                  <span className="legend-dot" style={{ background: COMPLIANCE_THEMES.in.markerColor }} />
-                  {COMPLIANCE_LABEL.in}
-                </li>
-                <li>
-                  <span className="legend-dot" style={{ background: COMPLIANCE_THEMES.out.markerColor }} />
-                  {COMPLIANCE_LABEL.out}
-                </li>
-              </ul>
-              <p className="legend-note">
-                Wyoming agencies publish no score. The state shows whether a place was in or out of
-                compliance at its latest inspection; places with no published result use the gray dot.
-              </p>
+              {features.showsWyoming && (
+                <>
+                  <div className="mf-label">Wyoming: published result</div>
+                  <ul className="legend-list">
+                    <li>
+                      <span className="legend-dot" style={{ background: COMPLIANCE_THEMES.in.markerColor }} />
+                      {COMPLIANCE_LABEL.in}
+                    </li>
+                    <li>
+                      <span className="legend-dot" style={{ background: COMPLIANCE_THEMES.out.markerColor }} />
+                      {COMPLIANCE_LABEL.out}
+                    </li>
+                  </ul>
+                  <p className="legend-note">
+                    Wyoming agencies publish no score. The state shows whether a place was in or out of
+                    compliance at its latest inspection; places with no published result use the gray dot.
+                  </p>
+                </>
+              )}
+              {features.listsUnlocated && (
+                <p className="legend-note">
+                  Places whose exact location is not verified yet are not on the map. Find them in
+                  the List or with Search.
+                </p>
+              )}
               <p className="legend-note">
                 <b>Dots</b> are single restaurants. <b>Rings</b> group nearby restaurants: the
                 number is how many, and the ring colors show their mix of results. Select a ring
@@ -1029,22 +1073,51 @@ export default function MapPage() {
           {panel === 'list' && (
             <div className="map-panel map-list" id="map-panel-list" role="group" aria-label="Restaurants in this map view">
               <div className="mf-label">
-                {inView.length.toLocaleString()} restaurant{inView.length === 1 ? '' : 's'} in this view
+                {listed.length.toLocaleString()} restaurant{listed.length === 1 ? '' : 's'} in this view
+                {features.listsUnlocated && placement !== 'all'
+                  ? ` · ${PLACEMENT_FILTERS.find((f) => f.key === placement)?.label.toLowerCase()}`
+                  : ''}
               </div>
-              {inView.length > 0 && (
+              {features.listsUnlocated && (
+                <>
+                  <div className="mf-chips" role="group" aria-label="Show places">
+                    {PLACEMENT_FILTERS.map((f) => (
+                      <button
+                        type="button"
+                        key={f.key}
+                        className={`filter-chip${placement === f.key ? ' active' : ''}`}
+                        aria-pressed={placement === f.key}
+                        onClick={() => {
+                          setPlacement(f.key);
+                          setListShown(LIST_PAGE);
+                        }}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="legend-note">
+                    {inViewOnMap.toLocaleString()} on the map, {inViewUnlocated.toLocaleString()} not on
+                    the map yet. Places not on the map yet are listed by their town; select one to open
+                    its town on the map.
+                  </p>
+                </>
+              )}
+              {listed.length > 0 && (
                 <p className="legend-note" role="status">
-                  Sorted by name. Showing {Math.min(listShown, inView.length).toLocaleString()} of{' '}
-                  {inView.length.toLocaleString()}.
+                  Sorted by name. Showing {Math.min(listShown, listed.length).toLocaleString()} of{' '}
+                  {listed.length.toLocaleString()}.
                 </p>
               )}
-              {inView.length === 0 && (
+              {listed.length === 0 && (
                 <p className="legend-note">
-                  No restaurants here{filtering ? ' with the current filters' : ''}. Move the map
+                  No restaurants here{filtering || placement !== 'all' ? ' with the current filters' : ''}. Move the map
                   or search for a city.
                 </p>
               )}
               <ul className="view-list">
-                {inView.slice(0, listShown).map((r) => {
+                {listed.slice(0, listShown).map((r) => {
+                  const where = mapPlacement(r);
                   return (
                     <li key={r.id}>
                       <button
@@ -1053,14 +1126,30 @@ export default function MapPage() {
                         onClick={() => {
                           openerRef.current = triggerRefs.current.list ?? null;
                           setPanel('none');
-                          setStack(null);
-                          setSelected(r);
+                          if (where === 'not-located') {
+                            // No pin: open its town, with the "not shown on the map yet" note
+                            flyToRestaurant(r);
+                            openerRef.current = triggerRefs.current.list ?? null;
+                          } else {
+                            setStack(null);
+                            setSelected(r);
+                          }
                         }}
                       >
-                        <span className="sp-name">
-                          {r.name}
-                          <span className="view-city"> · {r.city}, {r.state}</span>
-                        </span>
+                        {features.listsUnlocated ? (
+                          <span className="sp-text">
+                            <span className="sp-name">
+                              {r.name}
+                              <span className="view-city"> · {r.city}, {r.state}</span>
+                            </span>
+                            <PlaceTag placement={where} />
+                          </span>
+                        ) : (
+                          <span className="sp-name">
+                            {r.name}
+                            <span className="view-city"> · {r.city}, {r.state}</span>
+                          </span>
+                        )}
                         <ResultPill className="sp-score" score={r.latest_score} compliance={r.latest_compliance} />
                       </button>
                     </li>
@@ -1068,13 +1157,13 @@ export default function MapPage() {
                 })}
               </ul>
               <div className="panel-foot">
-                {inView.length > listShown && (
+                {listed.length > listShown && (
                   <button
                     type="button"
                     className="filter-chip"
                     onClick={() => setListShown((n) => n + LIST_PAGE)}
                   >
-                    Show {Math.min(LIST_PAGE, inView.length - listShown)} more ({(inView.length - listShown).toLocaleString()} left)
+                    Show {Math.min(LIST_PAGE, listed.length - listShown)} more ({(listed.length - listShown).toLocaleString()} left)
                   </button>
                 )}
                 <button type="button" className="filter-chip" onClick={() => closePanel(true)}>
@@ -1131,6 +1220,7 @@ export default function MapPage() {
             <>
               {shownCount.toLocaleString()} restaurant{shownCount === 1 ? '' : 's'} on the map
               {filtering ? ' (filtered)' : ''}
+              {features.listsUnlocated && <> · {unlocatedCount.toLocaleString()} not on the map yet</>}
               {refreshed && <span className="map-status-date"> · Data refreshed {refreshed}</span>}
             </>
           )}

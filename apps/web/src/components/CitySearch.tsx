@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { Link, useNavigate } from 'react-router-dom';
 import { buildSearchIndex, cityKey, rankRestaurants, normalize } from '../lib/search';
 import { resultTheme, rowResult } from '../lib/compliance';
+import { PLACEMENT_LABEL, mapPlacement } from '../lib/geo';
 import type { Restaurant } from '../types';
 
 export interface CityEntry {
@@ -115,6 +116,10 @@ interface Props {
   onPickRestaurant: (restaurant: Restaurant) => void;
   /** Lets the map hide competing panels while suggestions are showing. */
   onOpenChange?: (open: boolean) => void;
+  /** Full search for this map's scope ("/search" or "/wy/search"). */
+  searchPath?: string;
+  /** Say on each restaurant suggestion whether it is on the map yet. */
+  showPlacement?: boolean;
 }
 
 export interface CitySearchHandle {
@@ -136,7 +141,7 @@ const RESTAURANT_SUGGESTIONS = 8;
  * Arrow keys move through suggestions, Enter picks, Escape closes.
  */
 const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
-  { restaurants, onPick, onPickRestaurant, onOpenChange },
+  { restaurants, onPick, onPickRestaurant, onOpenChange, searchPath = '/search', showPlacement = false },
   handle
 ) {
   const [query, setQuery] = useState('');
@@ -199,7 +204,12 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
     if (q.length >= 2) {
       const matches = rankRestaurants(searchIndex, query);
       for (const r of matches.slice(0, RESTAURANT_SUGGESTIONS)) {
-        out.push({ kind: 'restaurant', id: `r-${r.id}`, label: r.name, detail: `${r.city}, ${r.state}`, restaurant: r });
+        const where = mapPlacement(r);
+        const detail =
+          showPlacement && where !== 'on-map'
+            ? `${r.city}, ${r.state} · ${PLACEMENT_LABEL[where].toLowerCase()}`
+            : `${r.city}, ${r.state}`;
+        out.push({ kind: 'restaurant', id: `r-${r.id}`, label: r.name, detail, restaurant: r });
       }
       if (matches.length > RESTAURANT_SUGGESTIONS) {
         out.push({
@@ -211,7 +221,7 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
       }
     }
     return out;
-  }, [q, query, zips, cities, searchIndex]);
+  }, [q, query, zips, cities, searchIndex, showPlacement]);
 
   const showList = open && q.length > 0;
   const noMatches = showList && q.length >= 2 && options.length === 0;
@@ -233,7 +243,7 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
 
   const pick = (o: Option) => {
     if (o.kind === 'more') {
-      navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+      navigate(`${searchPath}?q=${encodeURIComponent(query.trim())}`);
       return;
     }
     if (o.kind === 'area') onPick(o.entry);
@@ -331,7 +341,7 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
           <p>No city, ZIP, or restaurant matches “{query.trim()}”.</p>
           <p>
             Check the spelling or try fewer words, or{' '}
-            <Link to={`/search?q=${encodeURIComponent(query.trim())}`}>open full search</Link>.
+            <Link to={`${searchPath}?q=${encodeURIComponent(query.trim())}`}>open full search</Link>.
           </p>
         </div>
       )}

@@ -14,6 +14,7 @@ import {
 import { FeedCard } from '../../components/feed/FeedCard';
 import { FeedSection } from '../../components/feed/FeedSection';
 import { isPerfectScore } from '../../utils/scoring';
+import { MAP_AREA } from '../../constants/scope';
 
 const COLORS = {
   codeRed: '#dc2626',
@@ -58,7 +59,7 @@ export default function DiscoverScreen() {
         {/* Page header */}
         <View style={styles.pageHeader}>
           <Text style={styles.pageTitle}>Discover</Text>
-          <Text style={styles.pageSubtitle}>South Dakota and Wyoming food safety intelligence</Text>
+          <Text style={styles.pageSubtitle}>{MAP_AREA.region} food safety intelligence</Text>
         </View>
 
         {/* Code Red */}

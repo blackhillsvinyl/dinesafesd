@@ -3,6 +3,8 @@ import type { Restaurant, RestaurantDetail } from '../types';
 import { inspectionFindings } from './inspection';
 import { officialSource } from './sources';
 import { isVerifiedLocation } from './geo';
+import { WYOMING_ON_MAIN_SITE, WY_BASE, isWyomingRecord, scopeCopy, scopePath } from './scope';
+import type { Scope } from './scope';
 
 // Titles, descriptions and canonical URLs — one definition used by both the
 // running app (usePageMeta) and the build-time prerender (scripts/prerender.tsx).
@@ -19,49 +21,75 @@ export interface PageMeta {
   noindex?: boolean;
 }
 
-export const HOME_INTRO =
-  'South Dakota and Wyoming restaurant health inspections. Search official scores, compliance results, violations, and inspection history. Free—no account needed.';
+/**
+ * Head tags for every static route, main site and Wyoming preview. The main
+ * site's wording follows the Wyoming switch; /wy pages are never indexed.
+ */
+export function buildStaticMeta(wyOnMain: boolean = WYOMING_ON_MAIN_SITE): Record<string, PageMeta> {
+  const main = scopeCopy('sd', wyOnMain);
+  const wy = scopeCopy('wy', wyOnMain);
+  return {
+    '/': {
+      title: main.homeTitle,
+      description: main.homeIntro,
+      path: '/',
+    },
+    '/search': {
+      title: main.searchTitle,
+      description: main.searchDescription,
+      path: '/search',
+    },
+    '/latest': {
+      title: main.latestTitle,
+      description: main.latestDescription,
+      path: '/latest',
+    },
+    '/about': {
+      title: 'About DineSafeSD — data sources, coverage, and score guide',
+      description:
+        'Where DineSafeSD inspection data comes from, what it covers, its known gaps, and how scores and severity labels are shown.',
+      path: '/about',
+    },
+    '/privacy': {
+      title: 'Privacy Policy | DineSafeSD',
+      description: 'DineSafeSD has no accounts, analytics, advertising, or tracking. Saved restaurants stay on your device.',
+      path: '/privacy',
+    },
+    '/terms': {
+      title: 'Terms of Use | DineSafeSD',
+      description: `Terms of use for DineSafeSD, a free viewer for public ${main.region} restaurant inspection records.`,
+      path: '/terms',
+    },
+    '/support': {
+      title: 'Support | DineSafeSD',
+      description: 'Get help with DineSafeSD or report a data or map problem.',
+      path: '/support',
+    },
+    [WY_BASE]: { title: wy.homeTitle, description: wy.homeIntro, path: WY_BASE, noindex: true },
+    [`${WY_BASE}/search`]: {
+      title: wy.searchTitle,
+      description: wy.searchDescription,
+      path: `${WY_BASE}/search`,
+      noindex: true,
+    },
+    [`${WY_BASE}/latest`]: {
+      title: wy.latestTitle,
+      description: wy.latestDescription,
+      path: `${WY_BASE}/latest`,
+      noindex: true,
+    },
+  };
+}
 
-export const STATIC_META: Record<string, PageMeta> = {
-  '/': {
-    title: 'DineSafeSD — South Dakota and Wyoming Restaurant Health Inspections',
-    description: HOME_INTRO,
-    path: '/',
-  },
-  '/search': {
-    title: 'Search South Dakota and Wyoming restaurant inspections | DineSafeSD',
-    description:
-      'Search South Dakota and Wyoming restaurants by name, city, ZIP, or address and see official health inspection results and violations.',
-    path: '/search',
-  },
-  '/latest': {
-    title: 'Latest South Dakota and Wyoming restaurant inspection reports | DineSafeSD',
-    description:
-      'The most recent restaurant health inspection reports published by the South Dakota Department of Health, the City of Sioux Falls, and the Wyoming Department of Agriculture.',
-    path: '/latest',
-  },
-  '/about': {
-    title: 'About DineSafeSD — data sources, coverage, and score guide',
-    description:
-      'Where DineSafeSD inspection data comes from, what it covers, its known gaps, and how scores and severity labels are shown.',
-    path: '/about',
-  },
-  '/privacy': {
-    title: 'Privacy Policy | DineSafeSD',
-    description: 'DineSafeSD has no accounts, analytics, advertising, or tracking. Saved restaurants stay on your device.',
-    path: '/privacy',
-  },
-  '/terms': {
-    title: 'Terms of Use | DineSafeSD',
-    description: 'Terms of use for DineSafeSD, a free viewer for public South Dakota and Wyoming restaurant inspection records.',
-    path: '/terms',
-  },
-  '/support': {
-    title: 'Support | DineSafeSD',
-    description: 'Get help with DineSafeSD or report a data or map problem.',
-    path: '/support',
-  },
-};
+export const STATIC_META: Record<string, PageMeta> = buildStaticMeta();
+
+/** The main site's introduction (South Dakota while Wyoming is concealed). */
+export const HOME_INTRO = STATIC_META['/'].description;
+
+/** The meta for a scope's map, search or latest page. */
+export function scopeMeta(scope: Scope, route: '/' | '/search' | '/latest'): PageMeta {
+  return STATIC_META[scopePath(scope, route)];
+}
 
 export const NOT_FOUND_META: PageMeta = {
   title: 'Page not found | DineSafeSD',
@@ -78,7 +106,11 @@ export function longDate(iso: string): string {
   return format(parseISO(iso), 'MMMM d, yyyy');
 }
 
-export function restaurantMeta(r: RestaurantDetail): PageMeta {
+/**
+ * Head tags for a restaurant page. While Wyoming is concealed, Wyoming
+ * restaurant pages are kept out of search engines (noindex, no sitemap).
+ */
+export function restaurantMeta(r: RestaurantDetail, wyOnMain: boolean = WYOMING_ON_MAIN_SITE): PageMeta {
   const where = `${r.city}, ${r.state}`;
   const agency = officialSource(r).agency;
   const latest = r.inspections[0];
@@ -104,6 +136,7 @@ export function restaurantMeta(r: RestaurantDetail): PageMeta {
     title: `${r.name} — ${where} health inspections | ${SITE_NAME}`,
     description: parts.join(' '),
     path: restaurantPath(r.id),
+    ...(isWyomingRecord(r) && !wyOnMain ? { noindex: true } : {}),
   };
 }
 

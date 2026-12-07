@@ -4,6 +4,8 @@
 // then: npm run test:e2e   (BASE_URL overrides the default http://127.0.0.1:8788)
 //
 // Covers responsive layout at 320 / 390 / 768 / 1280 in light and dark,
+// Wyoming concealed on the main site and shown only at /wy (noindex, not in
+// the sitemap),
 // keyboard-only map → report, search → report, critical vs unknown severity,
 // empty results, save/watch persistence, HTTP statuses, and automated
 // accessibility rules (axe-core). Screenshots land in e2e/screenshots/.
@@ -26,6 +28,10 @@ const SWEEPS_NONE = 'sf_sweeps_715';
 // Sioux Falls record whose latest inspection has an official critical mark and a score of 97
 const SWEEPS_CRITICAL = 'sf_sweeps_144';
 const COUNT_ONLY = process.env.COUNT_ONLY_ID ?? '';
+// Wyoming state-portal records: one sitting at its town's coordinates (not
+// yet located), one with a verified pin
+const WY_UNLOCATED = 'wy_wda_-r-place-bar-grill-1-hays-blvd-pine-haven';
+const WY_TOWN = 'Gillette';
 
 const VIEWPORTS = [
   { name: '320', width: 320, height: 640, mobile: true },
@@ -151,9 +157,13 @@ async function layoutChecks(browser, vp, theme) {
     `"${search.placeholder}" ${search.placeholderWidth}px in ${search.inputWidth}px`
   );
   check(
-    `home: introduction visible (${tag})`,
-    await page.evaluate(() => /South Dakota and Wyoming restaurant health inspections\./.test(document.querySelector('.map-intro')?.textContent ?? ''))
+    `home: introduction visible, South Dakota only (${tag})`,
+    await page.evaluate(() => {
+      const t = document.querySelector('.map-intro')?.textContent ?? '';
+      return /South Dakota restaurant health inspections\./.test(t) && !/Wyoming/.test(t);
+    })
   );
+  check(`home: no Wyoming preview banner on the main site (${tag})`, !(await page.$('.scope-banner')));
   check(
     `home: labeled location action (${tag})`,
     await page.evaluate(() => [...document.querySelectorAll('.map-btn')].some((b) => b.textContent.trim() === 'Near me'))
@@ -172,9 +182,9 @@ async function layoutChecks(browser, vp, theme) {
     rows: document.querySelectorAll('#map-panel-legend .legend-list li').length,
     text: document.querySelector('#map-panel-legend')?.textContent ?? '',
   }));
-  // Six score rows plus Wyoming's two published results
-  check(`legend: score bands and ring explanation (${tag})`,
-    legend.rows === 8 && /Rings/.test(legend.text) && /In compliance/.test(legend.text) && /Out of compliance/.test(legend.text), `${legend.rows} rows`);
+  // Six score rows; Wyoming's published results stay off the main site
+  check(`legend: score bands and ring explanation, no Wyoming rows (${tag})`,
+    legend.rows === 6 && /Rings/.test(legend.text) && !/compliance/i.test(legend.text) && !/Wyoming/.test(legend.text), `${legend.rows} rows`);
   await shot(page, `home-legend-${vp.name}-${theme}`);
   await axe(page, `home with legend (${tag})`);
 
@@ -186,6 +196,8 @@ async function layoutChecks(browser, vp, theme) {
     return { n: chips.length, any: chips.find((c) => c.textContent.trim() === 'Any')?.getAttribute('aria-pressed') };
   });
   check(`filters: chips expose selected state (${tag})`, pressed.n >= 14 && pressed.any === 'true', `${pressed.n} chips, Any=${pressed.any}`);
+  const filterPanel = await page.$eval('#map-panel-filters', (e) => e.textContent);
+  check(`filters: no Wyoming-only filter or note on the main site (${tag})`, !/out of compliance/i.test(filterPanel) && !/Wyoming/.test(filterPanel));
   await shot(page, `home-filters-${vp.name}-${theme}`);
   await axe(page, `home with filters (${tag})`);
   const before = await page.$eval('.map-status', (e) => e.textContent);
@@ -275,11 +287,34 @@ async function httpChecks() {
   check('initial HTML: official critical warning without JavaScript', /Critical violations recorded on this inspection/.test(rc.body));
   check('initial HTML: structured data has no rating/review', /application\/ld\+json/.test(r.body) && !/"(aggregateRating|review|ratingValue)"/i.test(r.body));
   const home = await get('/');
-  check('initial HTML: homepage has intro text and canonical', /South Dakota and Wyoming restaurant health inspections/.test(home.body.split('<body>')[1] ?? '') && /rel="canonical" href="https:\/\/dinesafesd\.com\/"/.test(home.body));
+  check('initial HTML: homepage has intro text and canonical', /South Dakota restaurant health inspections/.test(home.body.split('<body>')[1] ?? '') && /rel="canonical" href="https:\/\/dinesafesd\.com\/"/.test(home.body));
+  check('initial HTML: homepage title is South Dakota only', /<title>DineSafeSD — South Dakota Restaurant Health Inspections<\/title>/.test(home.body));
   for (const p of ['/search', '/latest', '/about', '/privacy', '/terms', '/support']) {
     const x = await get(p);
-    check(`http: ${p} direct load 200 with its own title`, x.status === 200 && !/<title>DineSafeSD — South Dakota and Wyoming Restaurant Health Inspections<\/title>/.test(x.body), x.status);
+    check(`http: ${p} direct load 200 with its own title`, x.status === 200 && !/<title>DineSafeSD — South Dakota Restaurant Health Inspections<\/title>/.test(x.body), x.status);
   }
+  for (const p of ['/', '/search', '/latest', '/about', '/privacy', '/terms', '/support']) {
+    const x = await get(p);
+    check(`initial HTML: ${p} has no Wyoming copy and no link to /wy`, !/Wyoming/.test(x.body) && !/href="\/wy/.test(x.body) && !/noindex/.test(x.body));
+  }
+  const manifest = await get('/site.webmanifest');
+  check('http: manifest describes South Dakota only', !/Wyoming/.test(manifest.body), manifest.body.match(/"description": "[^"]*"/)?.[0]);
+
+  // Wyoming preview: served, never indexed, never in the sitemap
+  for (const p of ['/wy', '/wy/search', '/wy/latest']) {
+    const x = await get(p);
+    check(`http: ${p} direct load 200 with its own title`, x.status === 200 && /<title>[^<]*Wyoming[^<]*<\/title>/.test(x.body), x.status);
+    check(`initial HTML: ${p} is noindex with no canonical`, /<meta name="robots" content="noindex" \/>/.test(x.body) && !/rel="canonical"/.test(x.body));
+    check(`initial HTML: ${p} carries the preview banner and links within /wy`, /Preview of Wyoming coverage\./.test(x.body) && /href="\/wy\/search"/.test(x.body) && /href="\/wy\/latest"/.test(x.body));
+  }
+  const wyDetail = await get(`/r/${WY_UNLOCATED}`);
+  check('http: Wyoming restaurant page 200', wyDetail.status === 200, wyDetail.status);
+  check('initial HTML: Wyoming restaurant page is noindex with no canonical', /<meta name="robots" content="noindex" \/>/.test(wyDetail.body) && !/rel="canonical"/.test(wyDetail.body));
+  check('initial HTML: Wyoming restaurant page nav stays inside /wy', /<a href="\/wy">Map<\/a>/.test(wyDetail.body) && /<a href="\/wy\/search">Search<\/a>/.test(wyDetail.body));
+  check('initial HTML: South Dakota restaurant page is indexable', !/noindex/.test(r.body));
+  check('sitemap: no /wy pages', !/dinesafesd\.com\/wy/.test(sm.body));
+  check('sitemap: no Wyoming restaurant ids', !/wy_/.test(sm.body), `${(sm.body.match(/wy_/g) ?? []).length} wy_ entries`);
+  check('sitemap: South Dakota pages unchanged', sm.body.includes('<loc>https://dinesafesd.com/</loc>') && sm.body.includes('<loc>https://dinesafesd.com/search</loc>') && sm.body.includes(`/r/${SWEEPS_NONE}</loc>`));
   const missing = await get('/r/this-restaurant-does-not-exist');
   check('http: unknown restaurant returns 404', missing.status === 404, missing.status);
   check('http: 404 page is noindex', /name="robots" content="noindex"/.test(missing.body));
@@ -408,7 +443,7 @@ async function keyboardFlow(browser) {
   await step('card closes on Escape', page.waitForFunction(() => !document.querySelector('.quickview')));
   await step('focus leaves the page body after the card closes', page.waitForFunction(() => document.activeElement && document.activeElement !== document.body, { timeout: 5000 })).catch(() => {});
   const back = await describeFocus(page);
-  check('quick view: Escape closes and returns focus to the map', back.marker || /Map of South Dakota and Wyoming/.test(back.what), back.what);
+  check('quick view: Escape closes and returns focus to the map', back.marker || /Map of South Dakota restaurants/.test(back.what), back.what);
 
   // Reopen and follow the report link by keyboard
   if (back.marker) await page.keyboard.press('Enter');
@@ -888,7 +923,9 @@ async function locationStart(browser) {
         zoom: m.getZoom(),
         lng: m.getCenter().lng,
         lat: m.getCenter().lat,
-        both: b.contains([-111.06, 40.99]) && b.contains([-96.44, 45.95]),
+        // the main site's area: South Dakota while Wyoming is concealed
+        both: b.contains([-104.06, 42.48]) && b.contains([-96.44, 45.95]),
+        wy: b.contains([-111.06, 40.99]) && b.contains([-104.05, 45.01]),
         notice: document.querySelector('.map-notice')?.textContent ?? '',
       };
     });
@@ -907,28 +944,308 @@ async function locationStart(browser) {
   check('location start: says nothing on success', v.notice === '', v.notice);
   await ctx.close();
 
-  // Allowed, outside the area (Denver): stays on both states, silently
+  // Allowed, outside the area (Denver): stays on South Dakota, silently
   ({ ctx, page } = await open({ latitude: 39.74, longitude: -104.99 }));
   await new Promise((r) => setTimeout(r, 3000));
   v = await view(page);
-  check('location start: outside the area stays on both states', v.both && v.zoom < 7, JSON.stringify(v));
+  check('location start: outside the area stays on South Dakota', v.both && v.zoom < 7, JSON.stringify(v));
   check('location start: outside the area shows no message', v.notice === '', v.notice);
   await ctx.close();
 
-  // Not allowed: stays on both states, silently
+  // Allowed, in Wyoming (Cheyenne): the main site no longer covers it
+  ({ ctx, page } = await open({ latitude: 41.14, longitude: -104.82 }));
+  await new Promise((r) => setTimeout(r, 3000));
+  v = await view(page);
+  check('location start: a Wyoming location leaves the main map on South Dakota', v.both && v.zoom < 7 && v.lng > -104.5, JSON.stringify(v));
+  await ctx.close();
+
+  // Not allowed: stays on South Dakota, silently
   ({ ctx, page } = await open(null));
   await new Promise((r) => setTimeout(r, 3000));
   v = await view(page);
-  check('location start: without permission stays on both states', v.both && v.zoom < 7, JSON.stringify(v));
+  check('location start: without permission stays on South Dakota', v.both && v.zoom < 7, JSON.stringify(v));
+  const bounds = await page.evaluate(() => {
+    const m = window.__map;
+    const mb = m.getMaxBounds();
+    return { minZoom: m.getMinZoom(), maxBounds: mb ? [mb.getWest(), mb.getSouth(), mb.getEast(), mb.getNorth()] : null };
+  });
+  check('main map: South Dakota max bounds and minimum zoom', JSON.stringify(bounds.maxBounds) === JSON.stringify([-106.06, 37.7, -94.44, 50.7]) && bounds.minZoom === 4.5, JSON.stringify(bounds));
   check('location start: without permission shows no message', v.notice === '', v.notice);
 
-  // A phone-sized screen can show both states at once
+  // A phone-sized screen can show the whole state at once
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.reload({ waitUntil: 'networkidle0' });
   await waitForMap(page);
   v = await view(page);
-  check('fallback view: both states fit on a 390px phone', v.both, JSON.stringify(v));
+  check('fallback view: South Dakota fits on a 390px phone', v.both, JSON.stringify(v));
   await ctx.close();
+
+  // Wyoming preview: its own box, bounds and location start
+  const openWy = async (coords) => {
+    const c = await browser.createBrowserContext();
+    if (coords) await c.overridePermissions(BASE, ['geolocation']);
+    const p = await c.newPage();
+    await p.setViewport({ width: 1280, height: 800 });
+    if (coords) await p.setGeolocation(coords);
+    await p.goto(`${BASE}/wy`, { waitUntil: 'networkidle0' });
+    await waitForMap(p);
+    return { ctx: c, page: p };
+  };
+  ({ ctx, page } = await openWy(null));
+  await new Promise((r) => setTimeout(r, 2000));
+  v = await view(page);
+  const wyBounds = await page.evaluate(() => {
+    const mb = window.__map.getMaxBounds();
+    return [mb.getWest(), mb.getSouth(), mb.getEast(), mb.getNorth()];
+  });
+  check('/wy fallback view: Wyoming fits', v.wy && !v.both, JSON.stringify(v));
+  check('/wy max bounds: Wyoming padded 2° east and west', JSON.stringify(wyBounds) === JSON.stringify([-113.06, 37, -102.05, 49]), JSON.stringify(wyBounds));
+  await ctx.close();
+  // Gillette: state-inspected, so it has pins (Cheyenne's own program is not loaded yet)
+  ({ ctx, page } = await openWy({ latitude: 44.29, longitude: -105.5 }));
+  await page.waitForFunction(() => window.__map.getZoom() > 10 && !window.__map.isMoving(), { timeout: 20000 }).catch(() => {});
+  v = await view(page);
+  check('/wy location start: opens at a Wyoming visitor’s town', Math.abs(v.zoom - 11) < 0.6 && Math.abs(v.lng + 105.5) < 0.2 && Math.abs(v.lat - 44.29) < 0.2, JSON.stringify(v));
+  await ctx.close();
+}
+
+// Counts the map should show, from the published index (same rules as src/lib/geo.ts)
+async function expectedCounts() {
+  const index = await (await fetch(`${BASE}/data/index.json`)).json();
+  const verified = (r) => r.geo_precision === 'rooftop' || r.geo_precision === 'address';
+  const mappable = (r) => verified(r) && (r.latest_inspection_date ?? '') >= '2025-01-01';
+  const wyBox = ([lng, lat]) => lng >= -111.06 && lng <= -104.05 && lat >= 40.99 && lat <= 45.01;
+  const sd = index.restaurants.filter((r) => r.state !== 'WY');
+  const wy = index.restaurants.filter((r) => r.state === 'WY');
+  return {
+    sdOnMap: sd.filter(mappable).length,
+    wyOnMap: wy.filter(mappable).length,
+    wyUnlocated: wy.filter((r) => !verified(r) && wyBox([r.longitude, r.latitude])).length,
+    unlocatedSample: wy.find((r) => r.id === WY_UNLOCATED),
+  };
+}
+
+const statusCount = (t) => Number((/^([\d,]+) restaurants? on the map/.exec(t.trim())?.[1] ?? 'NaN').replace(/,/g, ''));
+
+async function mainSiteConcealment(browser) {
+  const want = await expectedCounts();
+  const page = await newPage(browser, VIEWPORTS[3], 'light');
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await waitForMap(page);
+  const status = await page.$eval('.map-status', (e) => e.textContent);
+  check('main site: the map counts South Dakota restaurants only', statusCount(status) === want.sdOnMap && !/not on the map yet/.test(status), `${status} (expected ${want.sdOnMap})`);
+  const nav = await page.$$eval('.header a', (a) => a.map((x) => x.getAttribute('href')));
+  check('main site: header links stay on the main site', nav.every((h) => !h.startsWith('/wy')), nav.join(' '));
+  const head = await page.evaluate(() => ({ robots: document.querySelector('meta[name="robots"]')?.content ?? null, title: document.title, canvas: document.querySelector('.maplibregl-canvas')?.getAttribute('aria-label') }));
+  check('main site: map page indexable, South Dakota title and map name', head.robots === null && !/Wyoming/.test(head.title) && /^Map of South Dakota restaurants/.test(head.canvas ?? ''), JSON.stringify(head));
+
+  // A Wyoming town: nothing from Wyoming on the main site
+  await page.type('#map-search', WY_TOWN);
+  await page.waitForSelector('.cs-empty, #cs-listbox:not([hidden]) [role="option"]');
+  const sugg = await page.evaluate(() => ({
+    options: [...document.querySelectorAll('#cs-listbox [role="option"]')].map((o) => o.textContent.replace(/\s+/g, ' ').trim()),
+    empty: !!document.querySelector('.cs-empty'),
+  }));
+  check(`main site: map search for "${WY_TOWN}" shows no Wyoming town or restaurant`, !sugg.options.some((t) => /, WY|Wyoming/.test(t)), sugg.empty ? 'no matches' : sugg.options.join(' | '));
+  await page.keyboard.press('Escape');
+
+  await page.goto(`${BASE}/search?q=${WY_TOWN}`, { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => (document.querySelector('.result-count')?.textContent ?? '').length > 0);
+  const search = await page.evaluate(() => ({
+    count: document.querySelector('.result-count').textContent,
+    wy: [...document.querySelectorAll('.result-addr')].filter((a) => /, WY$/.test(a.textContent.trim())).length,
+    cities: [...document.querySelectorAll('.search-primary select option')].filter((o) => /, WY/.test(o.textContent)).length,
+  }));
+  check(`main site: /search for "${WY_TOWN}" shows no Wyoming results`, search.wy === 0, search.count);
+  check('main site: /search city list has no Wyoming towns', search.cities === 0, `${search.cities} WY options`);
+  await page.goto(`${BASE}/search?q=cafe&compliance=hide`, { waitUntil: 'networkidle0' });
+  await page.waitForSelector('.result-card');
+  const broad = await page.evaluate(() => ({
+    wy: [...document.querySelectorAll('.result-addr')].filter((a) => /, WY$/.test(a.textContent.trim())).length,
+    active: document.querySelector('.active-filters')?.textContent ?? '',
+  }));
+  check('main site: a broad search has no Wyoming results, and a stray compliance setting is ignored', broad.wy === 0 && !/compliance/i.test(broad.active), JSON.stringify(broad));
+  await page.click('[aria-controls="more-filters"]');
+  const more = await page.$eval('#more-filters', (e) => e.textContent);
+  check('main site: no "Hide out of compliance" filter or Wyoming note in Search', !/out of compliance/i.test(more) && !/Wyoming/.test(more));
+
+  await page.goto(`${BASE}/latest`, { waitUntil: 'networkidle0' });
+  await page.waitForSelector('.result-card');
+  const latest = await page.evaluate(() => ({
+    wy: [...document.querySelectorAll('.result-addr')].filter((a) => /, WY$/.test(a.textContent.trim())).length,
+    cities: [...document.querySelectorAll('.field-row select option')].filter((o) => /, WY/.test(o.textContent)).length,
+    text: document.querySelector('.page').innerText,
+  }));
+  check('main site: Latest has no Wyoming reports or towns', latest.wy === 0 && latest.cities === 0 && !/Wyoming/.test(latest.text), `${latest.wy} WY cards, ${latest.cities} WY towns`);
+  check('main site: Latest says South Dakota', /across South Dakota\./.test(latest.text));
+
+  for (const p of ['/about', '/privacy', '/terms', '/support']) {
+    await page.goto(BASE + p, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.page h1');
+    const t = await page.$eval('.page', (e) => e.innerText + [...e.querySelectorAll('a')].map((a) => a.getAttribute('href')).join(' '));
+    check(`main site: ${p} has no Wyoming copy or /wy link`, !/Wyoming/.test(t) && !/(^|\s)\/wy/.test(t));
+  }
+  await page.close();
+}
+
+async function wyomingPreview(browser) {
+  const want = await expectedCounts();
+  const page = await newPage(browser, VIEWPORTS[3], 'light');
+  await page.goto(BASE + '/wy', { waitUntil: 'domcontentloaded' });
+  await waitForMap(page);
+  const top = await page.evaluate(() => ({
+    banner: document.querySelector('.scope-banner')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+    status: document.querySelector('.map-status').textContent,
+    robots: document.querySelector('meta[name="robots"]')?.content ?? null,
+    canonical: document.querySelector('link[rel="canonical"]')?.href ?? null,
+    title: document.title,
+    nav: [...document.querySelectorAll('.header a')].map((a) => a.getAttribute('href')),
+    canvas: document.querySelector('.maplibregl-canvas')?.getAttribute('aria-label'),
+  }));
+  check('/wy: preview banner', top.banner === 'Preview of Wyoming coverage. Places without a verified location are listed but not yet on the map.', top.banner);
+  check('/wy: noindex meta, no canonical', top.robots === 'noindex' && top.canonical === null, JSON.stringify({ robots: top.robots, canonical: top.canonical }));
+  check('/wy: Wyoming title and map name', /Wyoming/.test(top.title) && !/South Dakota/.test(top.title) && /^Map of Wyoming restaurants/.test(top.canvas ?? ''), top.title);
+  check('/wy: header links stay inside /wy (About excepted)', JSON.stringify(top.nav) === JSON.stringify(['/wy', '/wy', '/wy/search', '/wy/latest', '/about']), top.nav.join(' '));
+  check('/wy: map counts Wyoming places on the map and says how many are not yet', statusCount(top.status) === want.wyOnMap && new RegExp(`${want.wyUnlocated.toLocaleString('en-US')} not on the map yet`).test(top.status), `${top.status} (expected ${want.wyOnMap} + ${want.wyUnlocated})`);
+  await shot(page, 'wy-map-desktop-light');
+
+  // Legend and filters: Wyoming rows, compliance filter, no-score note
+  await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.map-btn')].find((x) => x.textContent.trim() === 'Legend');
+    if (b.getAttribute('aria-expanded') !== 'true') b.click(); // opens by itself on a first wide-screen visit
+  });
+  await page.waitForSelector('#map-panel-legend');
+  const legend = await page.evaluate(() => ({ rows: document.querySelectorAll('#map-panel-legend .legend-list li').length, text: document.querySelector('#map-panel-legend').textContent }));
+  check('/wy: legend has the Wyoming published-result rows', legend.rows === 8 && /In compliance/.test(legend.text) && /Out of compliance/.test(legend.text), `${legend.rows} rows`);
+  await page.evaluate(() => [...document.querySelectorAll('.map-btn')].find((b) => /^Filters/.test(b.textContent.trim())).click());
+  await page.waitForSelector('#map-panel-filters');
+  await page.evaluate(() => [...document.querySelectorAll('#map-panel-filters .filter-chip')].find((c) => c.textContent.trim() === '95+').click());
+  await page.waitForFunction(() => /Wyoming agencies do not publish scores/.test(document.querySelector('#map-panel-filters').textContent));
+  const filters = await page.$eval('#map-panel-filters', (e) => e.textContent);
+  check('/wy: "Hide out of compliance" filter and the no-score note', /Hide out of compliance/.test(filters) && /Wyoming agencies do not publish scores/.test(filters));
+  await page.evaluate(() => [...document.querySelectorAll('#map-panel-filters .filter-chip')].find((c) => c.textContent.trim() === 'Reset filters').click());
+  await page.keyboard.press('Escape');
+
+  // Map search within Wyoming; a not-yet-located place opens its town
+  await page.focus('#map-search');
+  await page.keyboard.type(WY_TOWN);
+  await page.waitForSelector('#cs-listbox [role="option"]');
+  const wySugg = await page.$$eval('#cs-listbox [role="option"]', (o) => o.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  check(`/wy: map search for "${WY_TOWN}" finds the Wyoming town`, wySugg.some((t) => /^Gillette, WY/.test(t)), wySugg.join(' | '));
+  await page.keyboard.press('Escape');
+  const sample = want.unlocatedSample;
+  await page.focus('#map-search');
+  await page.keyboard.type(`${sample.name} pine haven`);
+  await page.waitForSelector('#cs-listbox [role="option"]');
+  const opt = await page.$$eval('#cs-listbox [role="option"]', (o) => o.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  check('/wy: map search says a suggestion is not on the map yet', opt.some((t) => /Pine Haven, WY · not on the map yet/.test(t)), opt.join(' | '));
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.quickview');
+  await page.waitForFunction(() => !window.__map.isMoving(), { timeout: 15000 }).catch(() => {});
+  const picked = await page.evaluate(() => ({ text: document.querySelector('.quickview').textContent, c: window.__map.getCenter(), z: window.__map.getZoom() }));
+  check('/wy: picking a not-yet-located place opens its town with the note', /Not shown on the map yet/.test(picked.text) && Math.abs(picked.c.lng - sample.longitude) < 0.3 && Math.abs(picked.c.lat - sample.latitude) < 0.3 && picked.z >= 10, `${picked.z.toFixed(1)} @ ${picked.c.lng.toFixed(3)},${picked.c.lat.toFixed(3)}`);
+  await page.evaluate(() => document.querySelector('.qv-close').click());
+
+  // Map list: which places are on the map, and a "Not on the map yet" filter
+  await page.evaluate(() => window.__map.jumpTo({ center: [-105.5, 44.29], zoom: 12 })); // Gillette
+  await page.evaluate(() => [...document.querySelectorAll('.map-btn')].find((b) => b.textContent.trim() === 'List').click());
+  await page.waitForSelector('#map-panel-list .view-list li');
+  const list = await page.evaluate(() => ({
+    tags: [...document.querySelectorAll('#map-panel-list .place-tag')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()),
+    chips: [...document.querySelectorAll('#map-panel-list .filter-chip[aria-pressed]')].map((c) => `${c.textContent.trim()}:${c.getAttribute('aria-pressed')}`),
+  }));
+  check('/wy list: every row says whether it is on the map', list.tags.length > 0 && list.tags.some((t) => /On the map$/.test(t)) && list.tags.some((t) => /Not on the map yet$/.test(t)), `${list.tags.length} rows`);
+  check('/wy list: filter chips with pressed state', list.chips.join(',') === 'All places:true,On the map:false,Not on the map yet:false', list.chips.join(','));
+  await page.evaluate(() => [...document.querySelectorAll('#map-panel-list .filter-chip')].find((c) => c.textContent.trim() === 'Not on the map yet').click());
+  await page.waitForFunction(() => document.querySelector('#map-panel-list .filter-chip[aria-pressed="true"]')?.textContent.trim() === 'Not on the map yet');
+  const only = await page.$$eval('#map-panel-list .place-tag', (t) => t.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  check('/wy list: "Not on the map yet" shows only places not yet located', only.length > 0 && only.every((t) => /Not on the map yet$/.test(t)), `${only.length} rows`);
+  await shot(page, 'wy-list-unlocated-desktop-light');
+  await axe(page, '/wy with list open (desktop/light)');
+  await page.evaluate(() => window.__map.jumpTo({ center: [-107, 43], zoom: 7 }));
+  await page.waitForFunction(() => !window.__map.isMoving());
+  await new Promise((r) => setTimeout(r, 300));
+  const rowName = await page.evaluate(() => {
+    const b = document.querySelector('#map-panel-list .view-list button');
+    const name = b?.querySelector('.sp-name')?.firstChild?.textContent ?? '';
+    b?.click();
+    return name;
+  });
+  await page.waitForSelector('.quickview');
+  await page.waitForFunction(() => !window.__map.isMoving(), { timeout: 15000 }).catch(() => {});
+  const fromList = await page.evaluate(() => ({ text: document.querySelector('.quickview').textContent, z: window.__map.getZoom() }));
+  check('/wy list: selecting a not-yet-located place opens its town with the note', /Not shown on the map yet/.test(fromList.text) && fromList.z >= 10, `${rowName} → zoom ${fromList.z.toFixed(1)}`);
+  await page.evaluate(() => document.querySelector('.qv-close').click());
+
+  // In-page navigation stays inside /wy
+  await page.evaluate(() => document.querySelector('.header .nav a[href="/wy/search"]').click());
+  await page.waitForFunction(() => location.pathname === '/wy/search');
+  await page.waitForSelector('.scope-banner');
+  await page.type('.search-input', WY_TOWN.toLowerCase());
+  await page.waitForSelector('.result-card');
+  const wySearch = await page.evaluate(() => ({
+    sd: [...document.querySelectorAll('.result-addr')].filter((a) => !/, WY$/.test(a.textContent.trim())).length,
+    n: document.querySelectorAll('.result-card').length,
+    tags: [...document.querySelectorAll('.result-card .place-tag')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()),
+    robots: document.querySelector('meta[name="robots"]')?.content ?? null,
+  }));
+  check('/wy/search: Wyoming results only, each saying whether it is on the map', wySearch.n > 0 && wySearch.sd === 0 && wySearch.tags.length === wySearch.n, `${wySearch.n} cards, ${wySearch.sd} not WY`);
+  check('/wy/search: noindex', wySearch.robots === 'noindex');
+  await page.select('.filter-row select', 'not-located');
+  await page.waitForFunction(() => new URLSearchParams(location.search).get('map') === 'not-located');
+  await page
+    .waitForFunction(() => /Not on the map yet/.test(document.querySelector('.active-filters')?.textContent ?? '') && document.querySelectorAll('.result-card').length > 0, { timeout: 10000 })
+    .catch(() => {});
+  const unl = await page.$$eval('.result-card .place-tag', (t) => t.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  check('/wy/search: "Not on the map yet" filter', unl.length > 0 && unl.every((t) => /Not on the map yet$/.test(t)), `${unl.length} cards`);
+  await shot(page, 'wy-search-unlocated-desktop-light');
+  await axe(page, '/wy/search (desktop/light)');
+
+  // Wyoming report: noindex, and its links lead back into /wy
+  await page.click('.result-card');
+  await page.waitForSelector('article.report');
+  const rep = await page.evaluate(() => ({
+    path: location.pathname,
+    robots: document.querySelector('meta[name="robots"]')?.content ?? null,
+    canonical: document.querySelector('link[rel="canonical"]')?.href ?? null,
+    nav: [...document.querySelectorAll('.header a')].map((a) => a.getAttribute('href')),
+    banner: !!document.querySelector('.scope-banner'),
+  }));
+  check('Wyoming report: keeps its /r/ URL', /^\/r\/wy_/.test(rep.path), rep.path);
+  check('Wyoming report: noindex, no canonical (client-side)', rep.robots === 'noindex' && rep.canonical === null, JSON.stringify(rep));
+  check('Wyoming report: header links lead back into /wy', rep.nav.includes('/wy/search') && rep.nav.includes('/wy/latest') && rep.nav[0] === '/wy', rep.nav.join(' '));
+  await page.goBack();
+  await page.waitForFunction(() => location.pathname === '/wy/search');
+  await page.evaluate(() => document.querySelector('.header .nav a[href="/wy/latest"]').click());
+  await page.waitForFunction(() => location.pathname === '/wy/latest');
+  await page.waitForSelector('.result-card');
+  const wyLatest = await page.evaluate(() => ({
+    sd: [...document.querySelectorAll('.result-addr')].filter((a) => !/, WY$/.test(a.textContent.trim())).length,
+    status: document.querySelector('.result-count').textContent,
+    banner: !!document.querySelector('.scope-banner'),
+  }));
+  check('/wy/latest: Wyoming reports only, with the banner', wyLatest.sd === 0 && wyLatest.banner && /across Wyoming/.test(wyLatest.status), wyLatest.status);
+  await page.evaluate(() => document.querySelector('.header .nav a[href="/wy"]').click());
+  await page.waitForFunction(() => location.pathname === '/wy');
+  await waitForMap(page);
+  check('/wy: Map link returns to the Wyoming map', /not on the map yet/.test(await page.$eval('.map-status', (e) => e.textContent)));
+
+  // Leaving for the main site: robots meta goes away again
+  await page.evaluate(() => document.querySelector('.header .nav a[href="/about"]').click());
+  await page.waitForFunction(() => location.pathname === '/about');
+  const about = await page.evaluate(() => ({ robots: document.querySelector('meta[name="robots"]')?.content ?? null, canonical: document.querySelector('link[rel="canonical"]')?.href ?? null, banner: !!document.querySelector('.scope-banner') }));
+  check('navigation from /wy to a main page restores indexing and drops the banner', about.robots === null && about.canonical === 'https://dinesafesd.com/about' && !about.banner, JSON.stringify(about));
+  await page.close();
+
+  // Phone layout of the preview
+  const phone = await newPage(browser, VIEWPORTS[0], 'dark');
+  await phone.goto(BASE + '/wy', { waitUntil: 'domcontentloaded' });
+  await waitForMap(phone);
+  check('/wy: no horizontal overflow at 320px', await noOverflow(phone));
+  await shot(phone, 'wy-map-320-dark');
+  await axe(phone, '/wy (320/dark)');
+  await phone.close();
 }
 
 const ONLY = process.env.ONLY ?? '';
@@ -938,6 +1255,8 @@ const browser = await puppeteer.launch({
 });
 try {
   if (!ONLY || ONLY === 'http') await httpChecks();
+  if (!ONLY || ONLY === 'concealment') await mainSiteConcealment(browser);
+  if (!ONLY || ONLY === 'wy') await wyomingPreview(browser);
   if (!ONLY || ONLY === 'keyboard') await keyboardFlow(browser);
   if (!ONLY || ONLY === 'content') await contentFlows(browser);
   if (!ONLY || ONLY === 'location') await locationStart(browser);

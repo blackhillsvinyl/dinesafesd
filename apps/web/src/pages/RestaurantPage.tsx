@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchRestaurant, NotFoundError } from '../lib/api';
 import LoadError from '../components/LoadError';
@@ -9,6 +9,7 @@ import { usePageMeta } from '../lib/usePageMeta';
 import { prerenderedUpdatedAt } from '../lib/prerendered';
 import SaveButtons from '../components/SaveButtons';
 import RestaurantReport from '../components/RestaurantReport';
+import { scopeOfPath, scopePath } from '../lib/scope';
 import type { RestaurantDetail, RestaurantIndex } from '../types';
 
 function useRestaurant(id: string | undefined) {
@@ -62,6 +63,7 @@ function CopyName({ name }: { name: string }) {
 
 function NotFound() {
   usePageMeta(NOT_FOUND_META);
+  const scope = scopeOfPath(useLocation().pathname);
   return (
     <div className="page">
       <h1>Restaurant not found</h1>
@@ -70,7 +72,8 @@ function NotFound() {
         record may have been renamed in the official data.
       </p>
       <p>
-        <Link to="/search">Search restaurants</Link> · <Link to="/">Back to the map</Link>
+        <Link to={scopePath(scope, '/search')}>Search restaurants</Link> ·{' '}
+        <Link to={scopePath(scope, '/')}>Back to the map</Link>
       </p>
     </div>
   );

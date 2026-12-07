@@ -1,59 +1,52 @@
 import { describe, expect, it } from 'vitest';
 import { COVERAGE_BOUNDS, LOCATION_START_ZOOM, MAX_BOUNDS, MIN_ZOOM, OUT_OF_AREA_NOTICE, inCoverage, locationStartCamera, shouldStartAtLocation } from '../mapView';
+import { TWO_STATE_COVERAGE, WY_COVERAGE, coverageFor } from '../scope';
 
 describe('coverage area', () => {
-  it('is one box around South Dakota and Wyoming', () => {
+  it('is the main site’s box: South Dakota while Wyoming is concealed', () => {
+    expect(COVERAGE_BOUNDS).toEqual(coverageFor('sd').bounds);
     expect(COVERAGE_BOUNDS).toEqual([
-      [-111.06, 40.99],
+      [-104.06, 42.48],
       [-96.44, 45.95],
     ]);
+    expect(MAX_BOUNDS).toEqual(coverageFor('sd').maxBounds);
+    expect(MIN_ZOOM).toBe(coverageFor('sd').minZoom);
   });
 
-  it('contains towns in both states and on their borders', () => {
+  it('contains South Dakota towns, including border towns', () => {
     const towns: Record<string, [number, number]> = {
       'Sioux Falls SD': [-96.73, 43.55],
       'Rapid City SD': [-103.23, 44.08],
       'North Sioux City SD': [-96.48, 42.53],
-      'Cheyenne WY': [-104.82, 41.14],
-      'Jackson WY': [-110.76, 43.48],
-      'Evanston WY': [-110.96, 41.27],
-      'Lusk WY': [-104.45, 42.76],
+      'Spearfish SD': [-103.86, 44.49],
     };
     for (const [name, [lng, lat]] of Object.entries(towns)) {
       expect(inCoverage(lng, lat), name).toBe(true);
     }
   });
 
-  it('excludes places outside both states', () => {
+  it('excludes Wyoming and other neighbors while Wyoming is concealed', () => {
+    expect(inCoverage(-104.82, 41.14)).toBe(false); // Cheyenne
+    expect(inCoverage(-105.5, 44.29)).toBe(false); // Gillette
     expect(inCoverage(-104.99, 39.74)).toBe(false); // Denver
     expect(inCoverage(-93.27, 44.98)).toBe(false); // Minneapolis
-    expect(inCoverage(-111.89, 40.76)).toBe(false); // Salt Lake City
-    expect(inCoverage(-108.5, 45.78)).toBe(true); // Billings sits inside the box's rectangle
     expect(inCoverage(-100.78, 46.81)).toBe(false); // Bismarck
   });
 
-  it('pads the outer limit 2° east and west so border towns can be centered', () => {
-    expect(MAX_BOUNDS[0][0]).toBeCloseTo(COVERAGE_BOUNDS[0][0] - 2, 5);
-    expect(MAX_BOUNDS[1][0]).toBeCloseTo(COVERAGE_BOUNDS[1][0] + 2, 5);
+  it('checks any box it is given: the two-state box and the Wyoming box', () => {
+    const both = TWO_STATE_COVERAGE.bounds;
+    for (const [lng, lat] of [[-96.73, 43.55], [-104.82, 41.14], [-110.76, 43.48], [-110.96, 41.27], [-104.45, 42.76]]) {
+      expect(inCoverage(lng, lat, both)).toBe(true);
+    }
+    expect(inCoverage(-111.89, 40.76, both)).toBe(false); // Salt Lake City
+    expect(inCoverage(-108.5, 45.78, both)).toBe(true); // Billings sits inside the box's rectangle
+    expect(inCoverage(-104.82, 41.14, WY_COVERAGE.bounds)).toBe(true);
+    expect(inCoverage(-96.73, 43.55, WY_COVERAGE.bounds)).toBe(false);
   });
 
-  it('is tall enough for a portrait phone to show both states at once', () => {
-    // At the zoom that fits 14.62° of longitude into 280px, a 700px-tall map
-    // shows about 22° of latitude. MapLibre zooms in to stay inside maxBounds,
-    // so a shorter limit would make the two-state view impossible on a phone.
-    expect(MAX_BOUNDS[1][1] - MAX_BOUNDS[0][1]).toBeGreaterThanOrEqual(22);
-    expect(MAX_BOUNDS[0][1]).toBeLessThan(COVERAGE_BOUNDS[0][1]);
-    expect(MAX_BOUNDS[1][1]).toBeGreaterThan(COVERAGE_BOUNDS[1][1]);
-  });
-
-  it('lets a 320px-wide screen zoom out far enough to fit the box', () => {
-    const widthDeg = COVERAGE_BOUNDS[1][0] - COVERAGE_BOUNDS[0][0];
-    const fitZoom = Math.log2((360 * 280) / (512 * widthDeg));
-    expect(MIN_ZOOM).toBeLessThanOrEqual(fitZoom);
-  });
-
-  it('names both states when someone is outside the area', () => {
-    expect(OUT_OF_AREA_NOTICE).toBe("You're outside South Dakota and Wyoming — the map stays within the two states.");
+  it('names the state when someone is outside the area', () => {
+    expect(OUT_OF_AREA_NOTICE).toBe("You're outside South Dakota — the map stays within the state.");
+    expect(TWO_STATE_COVERAGE.outOfArea).toBe("You're outside South Dakota and Wyoming — the map stays within the two states.");
   });
 });
 
@@ -96,6 +89,14 @@ describe('location start', () => {
 
   it('stays put for a fix outside the area or no fix at all', () => {
     expect(locationStartCamera({ longitude: -104.99, latitude: 39.74 })).toBeNull(); // Denver
+    expect(locationStartCamera({ longitude: -104.82, latitude: 41.14 })).toBeNull(); // Cheyenne, main site
     expect(locationStartCamera(null)).toBeNull();
+  });
+
+  it('uses the scope’s own box: a Wyoming fix starts the Wyoming map, not the main one', () => {
+    const cheyenne = { longitude: -104.82, latitude: 41.14 };
+    expect(locationStartCamera(cheyenne, WY_COVERAGE.bounds)).toEqual({ center: [-104.82, 41.14], zoom: 11 });
+    expect(locationStartCamera({ longitude: -103.231, latitude: 44.0805 }, WY_COVERAGE.bounds)).toBeNull();
+    expect(locationStartCamera(cheyenne, TWO_STATE_COVERAGE.bounds)).not.toBeNull();
   });
 });
