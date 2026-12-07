@@ -13,7 +13,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | 3 ZERO 7 PLACE | 702 J.C. Penney DR | Kemmerer | none: no OSM place with this address or name near the town |
 | 3-H LIQUORS | 1907 BIGHORN AVE | Cody | none: no OSM place with this address or name near the town |
 | 307 PUB & GRUB | 621 McFarlane AVE | Encampment | none: no OSM place with this address or name near the town |
-| 307 SODA SPLASH  (VIN 233283) | 31 Cloud Peak DR | Buffalo | none: no OSM place with this address or name near the town |
 | 3RD ANNUAL CRAWFISH BOIL | 12 Rodeo CT | Rawlins | none: no OSM place with this address or name near the town |
 | 4-J SCHOOL | 2830 A SAVAGETON ROUTE | Gillette | none: no OSM place with this address or name near the town |
 | 6 GUN KETTLE CORN | PO BOX 33 | Shoshoni | none: no OSM place with this address or name near the town |
@@ -90,7 +89,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | BROOKS LAKE LODGE | 458 Brooks Lake Rd | Dubois | none: no OSM place with this address or name near the town |
 | BROULIM'S (THAYNE) | 118 Petersen Parkway ARC | Thayne | ambiguous: OSM places with this name are not together |
 | BROULIM'S SUPERMARKET | PO BOX 189, 141 N WASHINGTON | Afton | ambiguous: OSM places with this name are not together |
-| BUBBLE T'S LLC | 1312 10th ST | Cody | none: no OSM place with this address or name near the town |
 | BUCKHORN BAR & GRILL | 25380 N HWY 85 | Newcastle | none: no OSM place with this address or name near the town |
 | BUFFALO BILLS | 25 South HWY 89 | Alpine | none: no OSM place with this address or name near the town |
 | BUFFALO CHILDRENS CENTER | 151 KLONDIKE S | Buffalo | none: no OSM place with this address or name near the town |
@@ -107,7 +105,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | CAMP GUERNSEY DFAC | Camp Guernsey Building 202 | Guernsey | none: no OSM place with this address or name near the town |
 | CAMP LARAMIE PEAK | 65 FOREST SERVICE RD 633 | Wheatland | none: no OSM place with this address or name near the town |
 | CAMPBELL COUNTY SENIOR CITIZENS | 701 STOCK TRAIL | Gillette | none: no OSM place with this address or name near the town |
-| CANYON VINEYARD | 4681 Hwy. 34 | Wheatland | none: no OSM place with this address or name near the town |
 | CAPUTA'S CATERING | 4800 N. Oregon Trail #1 | Mills | none: no OSM place with this address or name near the town |
 | CARBON CO. CHILD DEVELOPMENT CENTER | 1114 SARATOGA ST | Saratoga | none: no OSM place with this address or name near the town |
 | CARBON COUNTY CHILD DEVELOPMENT CENTER | 1705 EDINBURGH | Rawlins | none: no OSM place with this address or name near the town |
@@ -128,18 +125,15 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | CHILDREN'S LEARNING CENTER- PINEDALE | 191 South Frankline AVE | Pinedale | none: no OSM place with this address or name near the town |
 | CHILDREN'S LEARNING FOUNDATION | 1021 HWY 414 HWY | Mountain View | none: no OSM place with this address or name near the town |
 | CHRIST THE KING PRESCHOOL | 1207 Stampede AVE | Cody | none: no OSM place with this address or name near the town |
-| CHUG SPRINGS BUTCHERY | 180 S Chugwater HWY | Chugwater | none: no OSM place with this address or name near the town |
 | CHUGWATER FUELS INC. | 503 Kelly AVE | Chugwater | none: no OSM place with this address or name near the town |
 | CHUGWATER SERVICES FOR SENIOR | PO BOX 102 - MAIN & CLAY | Chugwater | none: no OSM place with this address or name near the town |
 | CIRCLE J RANCH | 3338 HWY 16 | Ten Sleep | none: no OSM place with this address or name near the town |
 | CITY OF POWELL AQUATIC CENTER | 1065 E COULTER AVE | Powell | none: no OSM place with this address or name near the town |
 | CITY POOL CONCESSION | 46 N Main | Buffalo | none: no OSM place with this address or name near the town |
 | CLOUD PEAK ELEMENTARY SCHOOL | 100 CONRAD | Buffalo | conflict: OSM has this name at 201 West Walters Street |
-| CLUCK UNIVERSITY (VIN 369421) | 114 Warbonnet | Banner | none: no OSM place with this address or name near the town |
 | CODY COUNCIL ON AGING | 613 16TH ST | Cody | none: no OSM place with this address or name near the town |
 | CODY ELKS LODGE #1611 | 1202 BECK AVE | Cody | none: no OSM place with this address or name near the town |
 | COKEVILLE SENIOR CTZN CENTER | PO BOX 355 | Cokeville | none: no OSM place with this address or name near the town |
-| COLLAR CREATIONS | 321 Pleasant Valley RD | Hartville | none: no OSM place with this address or name near the town |
 | COLLAR CREATIONS | 42 S Wyoming | Guernsey | none: no OSM place with this address or name near the town |
 | COMMON CENTS #207 | 1956 W MARIPOSA | Wheatland | none: no OSM place with this address or name near the town |
 | CONNIE'S COOKIN' & CATERING | 704 Trail Lake RD PO BOX 892 | Dubois | none: no OSM place with this address or name near the town |
@@ -151,7 +145,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | COUNTRY LANE GAS & GROCERIES | 1168 Hwy 191 | Pinedale | none: no OSM place with this address or name near the town |
 | COUNTY 6 BAR & GRILL | 609 Locust ST | Rawlins | none: no OSM place with this address or name near the town |
 | COWBOY JOE'S LIQUOR | 524 Front Street, Ste #3 | Evanston | none: no OSM place with this address or name near the town |
-| COWLICK CREAMERY MOBILE (VIN 003621) | 26065 Old Hwy 87 | Kaycee | none: no OSM place with this address or name near the town |
 | CRAZY COOK SHACK | 307 N Main ST | Dayton | none: no OSM place with this address or name near the town |
 | CREEKSIDE LODGE | 995 NORTH FORK HWY | Cody | none: no OSM place with this address or name near the town |
 | CROSSED SABRES RANCH | 829 NORTH FORK HWY | Cody | none: no OSM place with this address or name near the town |
@@ -162,7 +155,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | DBA: CEDAR CREEK GRILL | 360 N Washington | Afton | none: no OSM place with this address or name near the town |
 | DE LA CRUZ PRODUCE | 610 C BUTLER SPEATH RD | Gillette | none: no OSM place with this address or name near the town |
 | DEER HAVEN LODGE | 4301 US Hwy 16 | Ten Sleep | none: no OSM place with this address or name near the town |
-| DELIGHT BITE MINI DONUTS | 67 Cozad RD | Wheatland | none: no OSM place with this address or name near the town |
 | DIAMOND J | 1105 Rd 12 | Lovell | none: no OSM place with this address or name near the town |
 | DIEHL'S SUPERMARKET | 109 N Bighorn ST | Moorcroft | none: no OSM place with this address or name near the town |
 | DISCOUNT LIQUOR | 111 North Third Street | Evanston | none: no OSM place with this address or name near the town |
@@ -230,7 +222,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | GILLETTE MEAT MARKET | 500 O.R. DR STE 3A | Gillette | none: no OSM place with this address or name near the town |
 | GILLETTE SOUP KITCHEN | 114 4J RD | Gillette | none: no OSM place with this address or name near the town |
 | GILLETTE STOCKCAR CLUB CONCESSIONS | 5801 HWY 51 | Gillette | none: no OSM place with this address or name near the town |
-| GLENDO LAKESIDE RV PARK, LLC | 631 LAKESHORE DR | Glendo | none: no OSM place with this address or name near the town |
 | GLENDO SERVICES FOR SENIORS | 206 S WARREN | Glendo | none: no OSM place with this address or name near the town |
 | GLENROCK BOWL | 109 4TH S | Glenrock | none: no OSM place with this address or name near the town |
 | GLENROCK EARLY CHILDHOOD CTR | 301 SOUTH SECOND | Glenrock | none: no OSM place with this address or name near the town |
@@ -260,7 +251,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | GUERNSEY SUNRISE HOME EC KIT | 142 BURLINGTON W | Guernsey | none: no OSM place with this address or name near the town |
 | GUERNSEY SWIMMING POOL CONCESSIONS | 600 S Kansas AVE | Guernsey | none: no OSM place with this address or name near the town |
 | GYPSY TREATS LLC | 25 BJ Road | Pinedale | none: no OSM place with this address or name near the town |
-| H F BAR RANCH, INC | 1301 ROCK CREEK RD | Saddlestring | none: no OSM place with this address or name near the town |
 | HALF MOON LAKE LODGE | 208 Forest Rd #114 | Pinedale | none: no OSM place with this address or name near the town |
 | HALF PINTS CHUCKWAGON LLC | 1375 Highway 95 | Douglas | none: no OSM place with this address or name near the town |
 | HANGRY SERVICES  (VIN 7KD1E1425PU904365) | 400 Kings CT | Wright | none: no OSM place with this address or name near the town |
@@ -269,7 +259,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | HARMONY SCHOOL | COALMONT/LEWIS ROAD #20 | Laramie | none: no OSM place with this address or name near the town |
 | HAVEN ON THE ROCK | 560 Rim Rock Rd | Fort Laramie | none: no OSM place with this address or name near the town |
 | HAWTHORN EXTENDED STAY | 100 Winter Green | Alpine | none: no OSM place with this address or name near the town |
-| HENRY'S KITCHEN (VIN 050021) | 503 Rock Creek RD | Buffalo | none: no OSM place with this address or name near the town |
 | HICKORY CREEK CATERING COMPANY | 16561 US HWY 85 | Lusk | none: no OSM place with this address or name near the town |
 | HIDEOUT BAR | 906 E 2n ST | Gillette | none: no OSM place with this address or name near the town |
 | HIDEOUT LODGE AND GUEST RANCH | 3170 ROAD 40.5 | Shell | none: no OSM place with this address or name near the town |
@@ -293,7 +282,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | J.C. STAGESTOP | 78 Hay Creek RD | Aladdin | none: no OSM place with this address or name near the town |
 | JACOBY SNACK SHOP | 1000 E UNIVERSITY DEPT #3227 | Laramie | none: no OSM place with this address or name near the town |
 | JARRARD PARK FOUNDATION CONCESSION | PO BOX 262 | Kaycee | none: no OSM place with this address or name near the town |
-| JEN'S CHINA TOWN | 151 E Coulter AVE | Powell | none: no OSM place with this address or name near the town |
 | JIM BRIDGER TRADING POST | 37038 Business Loop I-80 | Fort Bridger | none: no OSM place with this address or name near the town |
 | JOE'S FOOD CENTER (SUPER VALUE) | PO BOX 770 | Upton | none: no OSM place with this address or name near the town |
 | JOHN PAUL II CATHOLIC SCHOOL AT ST. MATTHEW'S | 1000 BUTLER SPAETH | Gillette | none: no OSM place with this address or name near the town |
@@ -336,7 +324,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | LIAMS ICE CREAM SHOP | PO BOX 38 | Hanna | none: no OSM place with this address or name near the town |
 | LIBERTY SWEETS BICENTENNIAL | 300 W Warlow DR | Gillette | none: no OSM place with this address or name near the town |
 | LIBERTY SWEETS SPLASH PAD | 3400 S Garner Lake RD | Gillette | none: no OSM place with this address or name near the town |
-| LICKITY SPLITS 2 MOBILE (VIN 106957) | 114 Warbonnet | Banner | none: no OSM place with this address or name near the town |
 | LINCOLN COUNTY JUSTICE CENTER | 1040 JUSTICE CENTER DR | Kemmerer | none: no OSM place with this address or name near the town |
 | LINCOLN HIGHWAY TAVERN | 1943 HARRISON AVE | Evanston | none: no OSM place with this address or name near the town |
 | LINCOLN INFANT / TODDLER CENTER | 436 E 22ND ST | Torrington | none: no OSM place with this address or name near the town |
@@ -351,8 +338,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | LOAF N JUG #134 | 109 HWY 189 | Marbleton | none: no OSM place with this address or name near the town |
 | LOAF N JUG | 1200 Bighorn AVE | Worland | none: no OSM place with this address or name near the town |
 | LODGEOPS LLC DBA BEAR LODGE RESORT | 5600 US 14 A @ Burgess Junction | Dayton | none: no OSM place with this address or name near the town |
-| LOVE'S GIFTS | 1261 SHERIDAN AVE | Cody | none: no OSM place with this address or name near the town |
-| LOVE'S TRAVEL STOP 965 AND ARBY'S | 190 US Hwy 16 E | Buffalo | none: no OSM place with this address or name near the town |
 | LOVELL HIGH SCHOOL LUNCH | 502 NEW HAMPSHIRE AVE | Lovell | conflict: OSM has this name at 302 Hampshire Avenue |
 | LUCKY 5 LLC | 205 E 2nd ST | Shoshoni | none: no OSM place with this address or name near the town |
 | LUIGI'S | 807 SUSIE AVE | Diamondville | none: no OSM place with this address or name near the town |
@@ -360,7 +345,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | LUSK ELEMENTARY MIDDLE SCHOOL | 425 S MAPLE | Lusk | none: no OSM place with this address or name near the town |
 | LYMAN MAIN KITCHEN (MIDDLE SCHOOL) | LYMAN JR HIGH SCH | Lyman | none: no OSM place with this address or name near the town |
 | MAG'S MOBILE KITCHEN | PO BOX 95 | Encampment | none: no OSM place with this address or name near the town |
-| MAGEE HOMESTEAD | 6429 W HWY 130 | Saratoga | none: no OSM place with this address or name near the town |
 | MAIN SQUEEZE LEMONADE 2 | 6801 Sleepy Hallow BLVD | Gillette | none: no OSM place with this address or name near the town |
 | MAIN SQUEEZE LEMONADE | 6801 Sleepy Hallow BLVD | Gillette | none: no OSM place with this address or name near the town |
 | MALLO CAMP AND MOTEL | 478 MALLO RD | Newcastle | none: no OSM place with this address or name near the town |
@@ -408,7 +392,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | OBO'S MARKET & DELI | 10615 HWY 189 | Marbleton | none: no OSM place with this address or name near the town |
 | OFF THE GRID OUTDOOR LLC DBA RUSTIC PINE TAVERN | 119 E Ramshorm ST | Dubois | none: no OSM place with this address or name near the town |
 | OHANA SIPS GOURMET BEVERAGES LLC (VIN 11110185RG) | 3100 Wagon Circle RD | Rawlins | none: no OSM place with this address or name near the town |
-| OHANA TASTY TREATS | 531 Road 11 | Powell | none: no OSM place with this address or name near the town |
 | OLD CORRAL HOTEL AND STEAKHOUSE | 2750 Old Hwy 130 | Centennial | none: no OSM place with this address or name near the town |
 | OLD STONEY BUSINESS & CULTURAL CENTER | 120 W 4th ST | Sundance | none: no OSM place with this address or name near the town |
 | OLDE TRADING POST | 210 Hwy 70 | Riverside | none: no OSM place with this address or name near the town |
@@ -416,7 +399,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | ON THE HOOK FISH AND CHIPS HQ | 3717 W Cherrywood LOOP | Laramie | none: no OSM place with this address or name near the town |
 | ON THE HOOK FISH AND CHIPS TRUCK 20 (VIN#3HAEWMML6LL334942) | 3717 W Cherrywood LOOP | Laramie | none: no OSM place with this address or name near the town |
 | OUR WYOMING LIFE | 1141 Hwy 50 | Gillette | none: no OSM place with this address or name near the town |
-| OUTBACK LOUNGE | 215 N MAIN ST | Buffalo | none: no OSM place with this address or name near the town |
 | OUTHOUSE GIFTS | 201 E BRIDGE ST | Saratoga | conflict: OSM has this name at 115 West Bridge Avenue |
 | OVERTHRUST FIELD SNACK BAR | 6TH ST. & YELLOW CREEK RD. ST | Evanston | none: no OSM place with this address or name near the town |
 | P.C. 4-H LEADER'S COUNCIL | 57 ANTELOPE GAP RD | Wheatland | none: no OSM place with this address or name near the town |
@@ -424,7 +406,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | PAINTROCK LODGE | PO BOX 509 | Greybull | none: no OSM place with this address or name near the town |
 | PALMERS PLAYHOUSE | 1425 MURRAY LOT 69 | Rawlins | none: no OSM place with this address or name near the town |
 | PAPA MURPHY'S PIZZA | 132 FRONT ST | Evanston | none: no OSM place with this address or name near the town |
-| PAPA MURPHY'S | 1901 17TH ST | Cody | none: no OSM place with this address or name near the town |
 | PARADISE GUEST RANCH | PO BOX 790 | Buffalo | none: no OSM place with this address or name near the town |
 | PARCO-SINCLAIR THEATER CONCESSIONS | 300 Lincoln Ave | Sinclair | none: no OSM place with this address or name near the town |
 | PARK CO SCHOOL DIST #1 COMMODITY WAREHOUSE | 245 N EVERTS ST | Powell | none: no OSM place with this address or name near the town |
@@ -467,14 +448,12 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | ROCKING COWBOY CUISINE | 233 Redwater RD | Beulah | none: no OSM place with this address or name near the town |
 | ROCKY MOUNTAIN 6-12 | 404 SOUTH THIRD ST East | Cowley | none: no OSM place with this address or name near the town |
 | ROCKY MOUNTAIN MANOR | 140 N. CHEYENNE | Powell | none: no OSM place with this address or name near the town |
-| ROCKY MOUNTAIN MUDD | 2121 17th ST | Cody | none: no OSM place with this address or name near the town |
 | ROCKY'S QUICK STOP | 1455 N PENLAND ST | Baggs | none: no OSM place with this address or name near the town |
 | ROLLIN RAE'S (VIN 019058) | 3501 Sussex RD | Kaycee | none: no OSM place with this address or name near the town |
 | ROSAS & RUBENS MEXICAN TAQUERIA | 1832 MOUNTAIN VIEW DR | Cody | none: no OSM place with this address or name near the town |
 | ROUND UP CONCESSIONS | 421 Yellowstone AVE | Cody | none: no OSM place with this address or name near the town |
 | ROZET ELEMENTARY SCHOOL | 14045 WY-51 | Rozet | conflict: OSM has this name at 14054 Highway 51 |
 | RUFF'S ROZET BAR | 14072 WY-51 | Rozet | none: no OSM place with this address or name near the town |
-| RUSTIC ROAST LLC | 765 US Highway 310 | Deaver | none: no OSM place with this address or name near the town |
 | RUSTY'S KNOTTY PINE | 315 BIRCH | Glenrock | none: no OSM place with this address or name near the town |
 | SAFEWAY #2466 GROCERY/FUEL | 544 N 3RD | Laramie | conflict: OSM has this name at 554 North 3rd Street |
 | SAFEWAY #467 | 1500 E RICHARDS ST | Douglas | conflict: OSM has this name at 1900 East Richards Street |
@@ -499,7 +478,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | SHERIDAN SUBWAY | 1384 Coffeen RD | Sheridan | none: no OSM place with this address or name near the town |
 | SHIRLEY'S BED & BREAKFAST | 1994 HWY 34 | Wheatland | none: no OSM place with this address or name near the town |
 | SHOOTING STAR ACADEMY | 750 1/2 KANSAS AVE | Lovell | none: no OSM place with this address or name near the town |
-| SHORTY'S | 106 Lane 5 1/2 | Deaver | none: no OSM place with this address or name near the town |
 | SHOSHONE BAR & GRILL | 159 E Main ST | Lovell | none: no OSM place with this address or name near the town |
 | SHOSHONI SENIOR CITIZENS CENTER | 214 E 2ND ST | Shoshoni | none: no OSM place with this address or name near the town |
 | SIDE SADDLE COFFEE CO., LLC | 2409 Big Horn AVE | Worland | none: no OSM place with this address or name near the town |
@@ -533,7 +511,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | SUN'S OUT LLC | 31 Industrial Site RD | Pinedale | none: no OSM place with this address or name near the town |
 | SUNNY'S RAPID STOP | 20059 HWY 14 | Sundance | none: no OSM place with this address or name near the town |
 | SUNNY'S TRAVEL CENTER | 2723 CLEVELAND ST | Sundance | none: no OSM place with this address or name near the town |
-| SUNNY'S | 54 E EL RANCHO RD | Wheatland | none: no OSM place with this address or name near the town |
 | SUNRISE SCHOOL | 273 S OHIO ST | Hudson | none: no OSM place with this address or name near the town |
 | SUNSHINE DAYCARE LLC | 1095 Sugarland Dr | Sheridan | none: no OSM place with this address or name near the town |
 | SWEET ART CAKE COMPANY | 145 E Main ST | Lovell | none: no OSM place with this address or name near the town |
@@ -561,7 +538,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | THE HAMSFORK STATION | 304 US HWY 189 NORTH | Kemmerer | none: no OSM place with this address or name near the town |
 | THE ICERY | 356 Riverbend Dr | Mountain View | none: no OSM place with this address or name near the town |
 | THE JAMAICAN WAY | 430 Prairie View DR APT A | Gillette | none: no OSM place with this address or name near the town |
-| THE MEAT WAGON | 190 S Chugwater HWY | Chugwater | none: no OSM place with this address or name near the town |
 | THE MOOSE OUTPOST | 616 W Ramshorn ST | Dubois | none: no OSM place with this address or name near the town |
 | THE OASIS | 150 E Arapaho | Thermopolis | none: no OSM place with this address or name near the town |
 | THE PIT STOP | 1869 Venture DR | Laramie | none: no OSM place with this address or name near the town |
@@ -573,7 +549,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | THE RUSTY NAIL | 105 Wright BLVD A121 | Wright | none: no OSM place with this address or name near the town |
 | THE SANDWICH SHOP | 35 US HWY 189 | Diamondville | none: no OSM place with this address or name near the town |
 | THE SMOKIN DAWG | 65 Sandy Court | Lander | none: no OSM place with this address or name near the town |
-| THE STAMPEDE | 139 Monument RD | Buffalo | none: no OSM place with this address or name near the town |
 | THE STORE FORT BRIDGER | 37066 BUSINESS LOOP I-80 | Fort Bridger | none: no OSM place with this address or name near the town |
 | THE TIGER PLUNGE | 310 N MAIN ST | Lusk | none: no OSM place with this address or name near the town |
 | THE WOK | 195 E 9 TH AVE | Afton | none: no OSM address match; name too short to match on |
@@ -586,7 +561,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | TIMBERLINE | 212 North Alpine DR | La Barge | none: no OSM place with this address or name near the town |
 | TINY TURTLES PRE-K | 1200 Colbertson AVE | Worland | none: no OSM place with this address or name near the town |
 | TITA GUERRERO, INC DBA LOS CABOS MEXICAN RESTAURANT | 120 PINE - PO BOX 1578 | Pinedale | none: no OSM place with this address or name near the town |
-| TNT BBQ (VIN 014067) | 3 Highview CT | Buffalo | none: no OSM place with this address or name near the town |
 | TONGUE RIVER CHILDS PLACE | 84 DAYTON ST | Ranchester | none: no OSM place with this address or name near the town |
 | TONGUE RIVER CHILDS PLACE-PRESCHOOL | 124 DAYTON ST | Ranchester | none: no OSM place with this address or name near the town |
 | TONGUE RIVER HIGH SCH | 1150 MAIN | Dayton | none: no OSM place with this address or name near the town |
@@ -599,7 +573,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | TRAVEL CENTERS OF AMERICA | I-80 EXIT 30, PO BOX 400 | Fort Bridger | none: no OSM place with this address or name near the town |
 | TRAVELING TACOS | 39806 Business Loop I-80 | Lyman | none: no OSM place with this address or name near the town |
 | TRIANGLE C RANCH | 3737 US HWY 26 | Dubois | none: no OSM place with this address or name near the town |
-| TRIPLE THREE OUTFITTERS LTD. | 30 Kolb Dr | Buffalo | none: no OSM place with this address or name near the town |
 | TROPICALEO | 123 Washington Park | Rawlins | none: no OSM place with this address or name near the town |
 | TROUBLE'S LINE SHACK | 448 Union Pass RD | Dubois | none: no OSM place with this address or name near the town |
 | TROY'S ROLL'N CHUCKWAGON  1W4200G2664060777 | 41 Trout Creek | Fort Washakie | none: no OSM place with this address or name near the town |
@@ -653,7 +626,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | WYO MEAL CO | PO Box 3005 | Sheridan | none: no OSM place with this address or name near the town |
 | WYO SPORTS RANCH CLUB | 1000 E University AVE DEPT 3414 | Laramie | none: no OSM place with this address or name near the town |
 | WYO'PA HOAGIE MINI WAGON (A33991) | 1323 CR 125 | Thayne | none: no OSM place with this address or name near the town |
-| WYOMING BELL | 677 Sybille Creek RD | Wheatland | none: no OSM place with this address or name near the town |
 | WYOMING BOYS SCHOOL - DORM 1 | 1550 HWY 20 SOUTH HWY | Worland | ambiguous: more than one place with this name in town |
 | WYOMING BOYS SCHOOL - DORM 3 | 1550 HWY 20 SOUTH HWY | Worland | ambiguous: more than one place with this name in town |
 | WYOMING BOYS SCHOOL - DORM 4 | 1550 HWY 20 SOUTH | Worland | ambiguous: more than one place with this name in town |
