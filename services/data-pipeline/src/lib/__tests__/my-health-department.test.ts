@@ -123,4 +123,20 @@ describe('local health department source', () => {
     expect(withRows).toBeGreaterThan(0);
     expect(f.posts.length - 1 - lastWithRows).toBe(8);
   });
+
+  it('a refusal (403) on a detail page stops the whole run instead of carrying on', async () => {
+    const { MyHealthDepartmentSource, RefusedError } = await import('../../sources/my-health-department');
+    const rows = [row({ permitID: 'R-1' }), row({ permitID: 'R-2' })];
+    let gets = 0;
+    const http = {
+      post: async () => JSON.stringify(rows),
+      get: async () => {
+        gets++;
+        throw new RefusedError('the site refused a page request (HTTP 403)');
+      },
+      pause: async () => undefined,
+    };
+    await expect(new MyHealthDepartmentSource(dept, { full: false, http, today }).sync()).rejects.toThrow('HTTP 403');
+    expect(gets).toBe(1); // no second request after the refusal
+  });
 });

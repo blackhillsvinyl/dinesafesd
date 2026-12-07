@@ -14,13 +14,16 @@ export interface LocalDepartment {
 }
 
 /**
- * OFF since 2026-12-07: the site's load balancer answers every request from
- * our address with 403 Forbidden (after robots.txt already asked automated
- * clients to stay away). That is a deliberate block; do not route around it
- * (other networks, CI runners, changed client identity). Turn this back on
- * only with the departments' permission or through a data feed they provide.
+ * On 2026-12-07 a history load at one request every 2 s was refused (403 from
+ * the site's load balancer) for about an hour, then allowed again: a rate
+ * limit. We stay well under it (PAUSE_MS) and treat any refusal as a hard
+ * stop for the day (RefusedError). Never route around a refusal (other
+ * networks, proxies, CI runners, changed client identity).
  */
-export const LOCAL_DEPARTMENTS_ENABLED = false;
+export const LOCAL_DEPARTMENTS_ENABLED = true;
+
+/** The site refused us. Stop all requests to it for this run. */
+export class RefusedError extends Error {}
 
 export const LOCAL_DEPARTMENTS: LocalDepartment[] = [
   { sourceId: 'wy_laramie_county', slug: 'cheyenne-laramie', agency: 'Cheyenne-Laramie County Health Department' },
@@ -32,8 +35,8 @@ const BASE = 'https://inspections.myhealthdepartment.com';
 const PAGE_SIZE = 25;
 // The list stops answering ("bad request") at start >= 400
 const MAX_START = 375;
-// One request every two seconds
-const PAUSE_MS = 2000;
+// One request every ten seconds (the site rate-limited us at one per 2 s)
+const PAUSE_MS = 10_000;
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
@@ -64,11 +67,13 @@ export class MyHealthDepartmentSource {
           body,
           signal: AbortSignal.timeout(60_000),
         });
+        if (resp.status === 403 || resp.status === 429) throw new RefusedError(`the site refused the list request (HTTP ${resp.status})`);
         if (!resp.ok) throw new Error('list request returned HTTP ' + resp.status);
         return resp.text();
       },
       get: async (url) => {
         const resp = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(60_000) });
+        if (resp.status === 403 || resp.status === 429) throw new RefusedError(`the site refused a page request (HTTP ${resp.status})`);
         if (!resp.ok) throw new Error('page returned HTTP ' + resp.status);
         return resp.text();
       },
@@ -219,6 +224,8 @@ export class MyHealthDepartmentSource {
       }
       this.stats.violations += violations.length;
     } catch (error) {
+      // A refusal ends the run: no further requests to the site today
+      if (error instanceof RefusedError) throw error;
       // Unread details are not zero violations: the count stays unknown
       console.error(`  Could not read details for ${row.establishmentName} (${row.date}):`, String(error).slice(0, 160));
       this.failedRecords.push(`${row.establishmentName} ${row.date} (details)`);

@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { store } from '../lib/store.js';
-import { LOCAL_DEPARTMENTS, LOCAL_DEPARTMENTS_ENABLED, MyHealthDepartmentSource, type LocalDepartment } from '../sources/my-health-department.js';
+import { LOCAL_DEPARTMENTS, LOCAL_DEPARTMENTS_ENABLED, MyHealthDepartmentSource, RefusedError, type LocalDepartment } from '../sources/my-health-department.js';
 import { dohRunRecord } from '../lib/run-record.js';
 
 /**
@@ -10,7 +10,15 @@ import { dohRunRecord } from '../lib/run-record.js';
  * Usage: tsx src/jobs/sync-local-departments.ts [--full] [slug-or-source-id,...]
  *   e.g. tsx src/jobs/sync-local-departments.ts --full tetonwy
  */
+/** Set once the site refuses a request; later departments in the run are skipped. */
+let refused: string | null = null;
+
 export async function runLocalDepartment(dept: LocalDepartment, full: boolean): Promise<boolean> {
+  if (refused) {
+    console.error(`${dept.agency}: skipped — the site refused requests earlier in this run (${refused})`);
+    store.recordRun(dept.sourceId, { status: 'failure', restaurants_upserted: null, inspections_upserted: null, error: 'skipped: ' + refused });
+    return false;
+  }
   console.log(`\n========== ${dept.agency} (${full ? 'all published history' : 'last 7 days'}) ==========`);
   const source = new MyHealthDepartmentSource(dept, { full });
   try {
@@ -23,6 +31,7 @@ export async function runLocalDepartment(dept: LocalDepartment, full: boolean): 
   } catch (error) {
     // The list could not be read (refused, captcha, outage): what was read
     // before the failure is still saved by the caller.
+    if (error instanceof RefusedError) refused = error.message;
     console.error(`${dept.agency} sync failed:`, error);
     store.recordRun(dept.sourceId, {
       status: 'failure',
