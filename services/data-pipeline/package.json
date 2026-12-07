@@ -22,6 +22,7 @@
     "fix:misplaced": "tsx src/jobs/fix-misplaced.ts",
     "verify:locations": "tsx src/jobs/verify-locations.ts",
     "verify:wy-parcels": "tsx src/jobs/verify-wy-parcels.ts",
+    "verify:wy-points": "tsx src/jobs/verify-wy-points.ts",
     "verify:wy-osm": "tsx src/jobs/verify-wy-osm.ts",
     "resolve:tail": "tsx src/jobs/resolve-tail.ts",
     "demote:outliers": "tsx src/jobs/demote-outliers.ts",

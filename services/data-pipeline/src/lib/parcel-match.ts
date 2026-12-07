@@ -63,7 +63,8 @@ export function canonStreet(street: string): CanonStreet | null {
   let tokens = cleaned.split(/\s+/).filter(Boolean);
   if (tokens.length < 2 || !/^\d+[A-Z]?$/.test(tokens[0])) return null;
   const num = tokens[0].replace(/[A-Z]$/, '');
-  tokens = tokens.slice(1).map((t) => ORDINALS[t] ?? TYPE_ABBR[t] ?? t);
+  // "14/16" and "14-16" name the same paired route
+  tokens = tokens.slice(1).map((t) => ORDINALS[t] ?? TYPE_ABBR[t] ?? t.replace(/^(\d+)\/(\d+)$/, '$1-$2'));
 
   // Directional: leading ("S MAIN ST") or trailing ("MAIN ST S"); a spelled
   // direction counts only when it is not the street's own name ("NORTH ST")
@@ -78,7 +79,7 @@ export function canonStreet(street: string): CanonStreet | null {
   }
 
   // Routes: "US HWY 30", "HIGHWAY 30", "WY 59 HWY" all become name "HWY 30"
-  const route = tokens.find((t) => /^\d+[A-Z]?$/.test(t));
+  const route = tokens.find((t) => /^\d+(-\d+)?[A-Z]?$/.test(t));
   if (route && tokens.includes('HWY')) {
     const rest = tokens.filter((t) => t !== 'HWY' && t !== route && !ROUTE_PREFIX.has(t));
     if (rest.length === 0) return { num, dir, name: `HWY ${route}`, type: '' };

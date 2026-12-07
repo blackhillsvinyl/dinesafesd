@@ -20,6 +20,10 @@ describe('canonical street', () => {
       expect(canonStreet(s)).toEqual({ num: '2286', dir: '', name: 'HWY 30', type: '' });
     }
   });
+  it('paired routes written with a slash or a dash agree', () => {
+    expect(canonStreet('1001 N 14/16 HWY')).toEqual({ num: '1001', dir: 'N', name: 'HWY 14-16', type: '' });
+    expect(canonStreet('1001 N HWY 14-16')).toEqual({ num: '1001', dir: 'N', name: 'HWY 14-16', type: '' });
+  });
   it('no house number means no match is possible', () => {
     expect(canonStreet('PO BOX 247')).toBeNull();
     expect(canonStreet('6TH & OAK ST')).toBeNull();

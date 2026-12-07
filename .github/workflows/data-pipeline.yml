@@ -148,7 +148,8 @@ jobs:
         working-directory: services/data-pipeline
 
       # Wyoming map pins: every listing still without a verified location is
-      # matched against county-assessor parcels, then OpenStreetMap places.
+      # matched against county-assessor parcels, then government address
+      # points, then OpenStreetMap places.
       # Runs even when the update was partial, so new listings get pins.
       - name: Verify Wyoming locations
         if: always() && steps.mode.outputs.state == 'wy'
@@ -156,6 +157,7 @@ jobs:
         timeout-minutes: 60
         run: |
           npm run verify:wy-parcels
+          npm run verify:wy-points
           npm run verify:wy-osm
         working-directory: services/data-pipeline
 
