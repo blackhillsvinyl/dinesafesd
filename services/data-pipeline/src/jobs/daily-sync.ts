@@ -5,6 +5,8 @@ import { SD_PORTAL, WY_PORTAL, type PortalConfig } from '../sources/portal-confi
 import { syncSiouxFalls, sweepsRunRecord } from './sync-sioux-falls.js';
 import { dohRunRecord } from '../lib/run-record.js';
 import { takeState } from '../lib/portal-parsing.js';
+import { LOCAL_DEPARTMENTS } from '../sources/my-health-department.js';
+import { runLocalDepartment } from './sync-local-departments.js';
 
 /**
  * Daily sync of one state's sources (`--state=sd` by default, or `--state=wy`).
@@ -78,6 +80,8 @@ async function main() {
   const results: Array<[string, boolean]> = [];
   if (state === 'wy') {
     results.push([WY_PORTAL.agency, await runPortal(WY_PORTAL, full)]);
+    // Local health departments publish on their own platform
+    for (const dept of LOCAL_DEPARTMENTS) results.push([dept.agency, await runLocalDepartment(dept, full)]);
   } else {
     results.push(['SD DOH', await runPortal(SD_PORTAL, full)]);
     results.push(['Sioux Falls SWEEPS', await runSweeps(allDetails)]);

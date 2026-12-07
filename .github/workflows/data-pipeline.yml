@@ -26,6 +26,7 @@ on:
           - zips
           - reindex
           - anchors
+          - local
       state:
         description: 'State to update'
         required: true
@@ -35,7 +36,7 @@ on:
           - sd
           - wy
       counties:
-        description: 'Comma-separated county names (modes: counties, backfill-scores) — empty backfill-scores runs statewide'
+        description: 'Comma-separated county names (modes: counties, backfill-scores; empty backfill-scores runs statewide), or local department names (mode: local; empty runs all three)'
         required: false
         default: ''
 
@@ -126,6 +127,11 @@ jobs:
               # No source requests: recompute derived fields (and normalize
               # stored severities) for every restaurant from the existing files.
               npm run reindex
+              ;;
+            local)
+              # Wyoming local health departments, all published history.
+              # Resumable: details already read are not fetched again.
+              npm run sync:local -- --full "$COUNTIES"
               ;;
             anchors)
               # No source requests: place records without a verified location

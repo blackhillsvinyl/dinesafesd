@@ -11,6 +11,7 @@
     "sync:daily": "tsx src/jobs/daily-sync.ts",
     "sync:test": "tsx src/jobs/test-sync.ts",
     "sync:counties": "tsx src/jobs/sync-counties.ts",
+    "sync:local": "tsx src/jobs/sync-local-departments.ts",
     "sync:sioux-falls": "tsx src/jobs/sync-sioux-falls.ts",
     "backfill:scores": "tsx src/jobs/backfill-scores.ts",
     "import:nad": "tsx src/jobs/import-nad.ts",
