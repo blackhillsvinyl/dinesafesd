@@ -39,6 +39,11 @@ their date, type and In/Out result, and their violation count is unknown
 (shown as unknown, never as zero). Counts and details accumulate from the
 daily updates from here on.
 
+### Wyoming: Out of compliance with no violations listed
+For a few inspections the state portal shows Out of compliance but its
+violations list is empty. We show what the portal publishes: Out of
+compliance, with the violation count unknown.
+
 ### Wyoming: two results on one day
 The portal sometimes lists two inspections of one establishment on the same
 day, one in compliance and one out. We keep one record per day: it shows

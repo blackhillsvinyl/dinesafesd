@@ -870,9 +870,14 @@ export class SafeFoodPortalSource {
       await this.page.click(`#${violationsLinkId}`);
 
       // Wait for the colorbox modal to become visible with content
-      await this.page.waitForSelector('#cboxLoadedContent span[id*="lblRegulatorCodeType"]', {
-        timeout: 10000,
-      });
+      // The window has loaded once it shows the inspection header. Some
+      // inspections marked Out list no violations at all (the portal's own
+      // gap): an empty list there is what is published, not a failed read,
+      // and the count stays unknown.
+      await this.page.waitForSelector(
+        '#cboxLoadedContent span[id*="lblRegulatorCodeType"], #cboxLoadedContent [id*="wucPublicInspectionViolations_lblHeader"]',
+        { timeout: 10000 }
+      );
       // Brief extra wait for content to finish rendering
       await new Promise(resolve => setTimeout(resolve, 500));
 
