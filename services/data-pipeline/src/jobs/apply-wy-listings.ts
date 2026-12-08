@@ -4,7 +4,7 @@ import path from 'node:path';
 import { DATA_DIR, store } from '../lib/store.js';
 import { townAnchor } from '../lib/town-anchors.js';
 import { canonStreet, distanceMeters } from '../lib/parcel-match.js';
-import { locateWyAddress } from '../lib/wy-geo.js';
+import { locateWyAddress, nominatimAddress } from '../lib/wy-geo.js';
 
 /**
  * Apply Wyoming listing research (results-*.jsonl from the listing agents) to
@@ -38,6 +38,9 @@ interface Result {
 
 const dir = process.argv[2];
 const dry = process.argv.includes('--dry');
+// --osm-search: also try OpenStreetMap's address search (1 request/s) for
+// listing addresses no local source confirms.
+const osmSearch = process.argv.includes('--osm-search');
 if (!dir) throw new Error('usage: apply-wy-listings <dir with results-*.jsonl> [--dry]');
 
 async function main() {
@@ -101,6 +104,7 @@ async function main() {
     if (res.street_address) {
       try {
         placed = await locateWyAddress(res.street_address, anchor);
+        if (!placed && osmSearch) placed = await nominatimAddress(res.street_address, anchor.name, anchor);
       } catch (e) {
         bump('lookup-failed');
         report.push(`| ${r.name} | ${r.city} | lookup failed: ${String(e).slice(0, 60)} |`);

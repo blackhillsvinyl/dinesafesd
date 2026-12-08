@@ -160,3 +160,56 @@ export async function locateWyAddress(street: string, anchor: { lat: number; lng
   if (o.kind === 'address') return { lat: o.lat, lng: o.lng, precision: 'address', via: 'OSM ' + o.matched };
   return null;
 }
+
+// ---- OpenStreetMap address search (Nominatim), last resort ---------------
+
+const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
+const NOMINATIM_DELAY_MS = 1150; // public usage policy: at most 1 request/s
+let lastNominatim = 0;
+
+interface NominatimHit {
+  lat: string;
+  lon: string;
+  address?: { house_number?: string; road?: string; city?: string; town?: string; village?: string; state?: string };
+}
+
+/**
+ * One structured OpenStreetMap address search. Accepted only when OSM has
+ * that exact house number on the same street (directional/type agree where
+ * both give one), in Wyoming, within 25 km of the town. Several hits must
+ * sit together. Throws when the search cannot be read.
+ */
+export async function nominatimAddress(street: string, city: string, anchor: { lat: number; lng: number }): Promise<WyLocation | null> {
+  const want = canonStreet(street);
+  if (!want) return null;
+  const wait = lastNominatim + NOMINATIM_DELAY_MS - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastNominatim = Date.now();
+  const params = new URLSearchParams({
+    street: street.replace(/\s+(STE|SUITE|UNIT|APT|#)\s*\S+$/i, ''),
+    city,
+    state: 'Wyoming',
+    countrycodes: 'us',
+    format: 'jsonv2',
+    addressdetails: '1',
+    limit: '5',
+  });
+  const resp = await fetch(`${NOMINATIM}?${params}`, {
+    headers: { 'User-Agent': 'DineSafeSD/1.0 (health-inspection-app)' },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!resp.ok) throw new Error('OpenStreetMap search returned HTTP ' + resp.status);
+  const hits = (await resp.json()) as NominatimHit[];
+  const fits = (a: string, b: string) => a === b || a === '' || b === '';
+  const good = hits
+    .filter((h) => h.address?.house_number && h.address?.road && (h.address.state ?? '') === 'Wyoming')
+    .filter((h) => {
+      const s = canonStreet(`${h.address!.house_number!.split(/[;,]/)[0]} ${h.address!.road}`);
+      return !!s && s.num === want.num && s.name === want.name && fits(s.dir, want.dir) && fits(s.type, want.type);
+    })
+    .map((h) => ({ lat: Number(h.lat), lng: Number(h.lon), label: `${h.address!.house_number} ${h.address!.road}` }))
+    .filter((p) => distanceMeters(anchor, p) / 1000 <= MAX_KM);
+  if (good.length === 0) return null;
+  if (good.some((p) => distanceMeters(good[0], p) > 150)) return null;
+  return { lat: good[0].lat, lng: good[0].lng, precision: 'address', via: 'OSM address search ' + good[0].label };
+}
