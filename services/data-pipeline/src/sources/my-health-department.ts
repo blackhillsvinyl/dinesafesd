@@ -155,6 +155,8 @@ export class MyHealthDepartmentSource {
 
   private async processRow(row: MhdRow): Promise<void> {
     // The feed also carries pools, childcare and body art
+    // The departments' own test entries ("Testing", "test") are not establishments
+    if (/^\s*test(ing)?\s*$/i.test(row.establishmentName)) return;
     if (row.programName !== 'Food') {
       this.stats.skippedOtherPrograms++;
       return;

@@ -4,6 +4,7 @@
 | 1776 COFFEE CO. | Worland | not found: no web listing found for 1776 Coffee Co in Worland |
 | 1906 ESPRESSO | Riverton | not found: no web listing found for 1906 Espresso in Riverton or at 217 N 3rd E St |
 | 2ND STREET DELI | Laramie | listing address (none) not confirmed by any map source |
+| 3 Creek Ranch Ski Club | Jackson | not found: not found: no listing for 3 Creek Ranch Ski Club at 2800 W Cody Dr (members' ski club at JHMR; building not identified) |
 | 3 FORKS MUDDY GAP SERVICE | Rawlins | listing coordinates 66 km from town |
 | 3 ZERO 7 PLACE | Kemmerer | not found: no web listing found |
 | 307 PUB & GRUB | Encampment | listing address 621 McFarlane Ave not confirmed by any map source |
@@ -12,6 +13,7 @@
 | 6 GUN KETTLE CORN | Shoshoni | not found: kettle corn event vendor, no fixed location found; record gives PO Box only |
 | 7 D RANCH | Cody | listing address (none) not confirmed by any map source |
 | A BAR A RANCH | Encampment | listing address 820 A Bar A Ranch Road not confirmed by any map source |
+| A Litl' Sumpin' | Cheyenne | not found: not found: no listing for A Litl' Sumpin' on S Greeley Hwy, Cheyenne |
 | ABSAROKA RANCH LLC | Dubois | listing address 306 Dunoir Rd not confirmed by any map source |
 | AFTON CHILD DEVELOPEMENT CENTER | Afton | listing address 675 S Washington St not confirmed by any map source |
 | AKAL TRAVEL CENTER | Laramie | listing address 168 Hunt Rd not confirmed by any map source |
@@ -29,6 +31,8 @@
 | ARROW SERVICE | Upton | listing address 1002 E 2nd St not confirmed by any map source |
 | ARTISAN CHEF LLC DBA CHICKADEE CAFE | Etna | listing address 107739 US-89 contradicts the record (107736 US HWY 89 RM 110 & 111) |
 | AXE BREWTHERS | Glenrock | not found: no listing found |
+| Alpine Air Coffee Roasting | VICTOR | low confidence: Victor, ID cafe/roastery listed at 175 W Center St; record's 7705 Lupine Ln (likely roasting facility) not confirmed |
+| Athletic Club at Jackson Hole | Jackson | listing address 980 W Broadway contradicts the record (970 W Braodway) |
 | B & A MARINA | Glendo | listing address 383 Glendo Park Rd not confirmed by any map source |
 | BACK YARD COOKERS LLC | Kemmerer | not found: no web listing found (out-of-state phone; likely caterer) |
 | BAKED & WIRED | Boulder | not found: no public listing found for Baked & Wired in Boulder WY; record gives only a PO Box |
@@ -58,6 +62,12 @@
 | BUFFALO BILLS | Alpine | not found: no public listing found for Buffalo Bills at 25 S Hwy 89, Alpine |
 | BUFFALO GOLF CLUB BISON HOUSE | Buffalo | listing address 500 W Hart St contradicts the record (550 W HART ST) |
 | BURNEY & CO. | Big Piney | listing address 501 N Nichols St not confirmed by any map source |
+| Bar Nunn Elementary School | Bar Nunn | listing address 2050 Siebke Dr contradicts the record (100 Trisha Drive) |
+| Black Tooth Brewing Company, LLC | Casper | listing address 322 S David St, Ste A contradicts the record (332 S David St) |
+| Blue Ridge Coffee | Casper | not found: Blue Ridge Coffee listings show 4601 SW Wyoming Blvd and 200 E 2nd St only; nothing at 1491 SW Wyoming Blvd |
+| Bourbon Street Candy | Cheyenne | listing gives a shared address (several places on one point) |
+| Brattis Meat Market | Casper | low confidence: Web listings give 939 E 2nd St; record's 290 Landmark Dr not found online (possible move) - verify |
+| Buckin Brew LLC (Mills) | Casper | listing address 4789 W Yellowstone Hwy not confirmed by any map source |
 | CAMP BETHEL | Shell | listing address 1710 US Highway 14 E not confirmed by any map source |
 | CAMP BUFFALO BILL | Cody | listing address 870 North Fork Hwy not confirmed by any map source |
 | CAMP GRACE | Wheatland | listing address 382 Fletcher Park Rd not confirmed by any map source |
@@ -86,6 +96,15 @@
 | CONVERSE COUNTY DETENTION CENTER | Douglas | listing address 1201 Mesa Dr, Suite C not confirmed by any map source |
 | CREEKSIDE LODGE | Cody | listing address 995 North Fork Hwy not confirmed by any map source |
 | CROSSED SABRES RANCH | Cody | listing coordinates 64 km from town |
+| CY Middle School | Casper | listing address 2900 Cyclone Dr contradicts the record (4400 Cyclone Drive) |
+| Cadillac Ranch Bar Inc | Cheyenne | listing address 3307 E Nationway contradicts the record (3307 E Lincolnway) |
+| Caldera House | Teton Village | listing address 3275 W Village Dr contradicts the record (220 Village Rd) |
+| Caldera House | Teton Village | listing address 3275 W Village Dr contradicts the record (220 Village Rd) |
+| Caldera House | Teton Village | listing address 3275 W Village Dr contradicts the record (220 Village Rd) |
+| Calico | Wilson | listing address 2650 N Moose Wilson Rd contradicts the record (2560 Moose-Wilson Road, N.) |
+| Camp Loll | Alta | listing address Grassy Lake Rd not confirmed by any map source |
+| Caputa’s Catering | Mills | listing address 4839 W Highway St contradicts the record (4800 Oregon Trail Rd) |
+| Casper Reentry Center (CRC) | Casper | listing address 10007 Landmark Ln not confirmed by any map source |
 | DANDY CANDY | Gillette | not found: no web listing found for this name in Gillette |
 | DAVECO | Torrington | listing address 2101 W 15th Ave contradicts the record (2101 GOLF COURSE RD) |
 | DBA: CEDAR CREEK GRILL | Afton | low confidence: Phone 307-883-4745 matches but listings place it in Star Valley Ranch/Thayne, not record's 360 N Washington Afton; may have moved |
@@ -97,6 +116,9 @@
 | DONA ELANA'S | Worland | not found: no web listing found for Dona Elana's; 1522 S Flat Rd appears only as a bare address in a street sitemap |
 | DONKEY CREEK CAFE | Gillette | listing address 265 Sinclair St contradicts the record (3251 S 4J RD) |
 | DOUGLAS KOA JOURNEY | Douglas | listing address 168 Cold Springs Rd not confirmed by any map source |
+| Darwin Ranch | Jackson | listing coordinates 49 km from town |
+| Davey Jackson Elementary School | Jackson | listing address 200 N Willow St not confirmed by any map source |
+| Dominos | Etna | listing address 520 S Hwy 89 #6 not confirmed by any map source |
 | EAGLE BAR LCC | La Barge | listing address 219 Main St not confirmed by any map source |
 | EAST COAST SUBS & PIZZA VIN#AL8315 | Pinedale | not found: mobile unit, no fixed location |
 | EINSTEIN'S BROTHERS BAGELS | Laramie | listing address Enzi STEM Building, 1000 E University Ave not confirmed by any map source |
@@ -110,6 +132,10 @@
 | ELLIS HARVEST HOME | Lingle | listing address 2927 US Highway 26 contradicts the record (2927 US 26) |
 | ENCAMPMENT SCHOOL | Encampment | listing address 514 Rankin St not confirmed by any map source |
 | ENCORE CAFE | Laramie | listing address Buchanan Center for the Performing Arts, 1000 E University Ave not confirmed by any map source |
+| Eat All Day | Casper | not found: mobile unit, no fixed location |
+| Eric Mutscheller | Hopkins | not found: individual with Minnesota mailing address; likely temporary event vendor, no fixed location |
+| Evansville Elementary School | Evansville | listing address 452 Texas St contradicts the record (425 Albany) |
+| Evansville Senior Center | Evansville | listing address 71 Curtis St contradicts the record (72 Curtis) |
 | FAIR CONCESSIONS | Rawlins | listing address 523 Rodeo St contradicts the record (328 Rodeo) |
 | FAMILY FRESH SUSHI | Alpine | not found: no listing found for Family Fresh Sushi in Alpine (possibly a counter in Broulim's at 118400 US Hwy 89, unconfirmed) |
 | FAMILY FUDGE | Evanston | not found: no public listing found for Family Fudge in Evanston WY (web search + OSM); record address appears residential |
@@ -128,6 +154,9 @@
 | FRONTIER SCHOOL OF THE BIBLE | La Grange | listing address 125 5th Ave contradicts the record (215 S 5th ST) |
 | FT WASHAKIE HIGH SCHOOL | Fort Washakie | listing address 90 Ethete Rd not confirmed by any map source |
 | FT. LARAMIE SENIOR FRIENDSHIP CENTER | Fort Laramie | listing address 101 S Laramie St not confirmed by any map source |
+| Fujisan | Cheyenne | not found: no web listing found for Fujisan in Cheyenne (1948 Dell Range Blvd is a strip center; tenant unconfirmed) |
+| Fun Foods | Evansville | not found: no public listing found for Fun Foods in Evansville; record address appears residential |
+| G-Licious BBQ & Catering (Mobile) | Cheyenne | not found: mobile unit, no fixed location |
 | G.O.A.T  CREAMERY & FIZZY CO. | Sheridan | not found: no web listing found for G.O.A.T. Creamery & Fizzy Co in Sheridan |
 | GILLETTE SOUP KITCHEN | Gillette | listing address 114 S 4-J Rd not confirmed by any map source |
 | GILLETTE STOCKCAR CLUB CONCESSIONS | Gillette | low confidence: OSM speedway on Highway 51 east of Gillette is the likely stock car venue; club name, 5801 house number and phone not confirmed |
@@ -153,6 +182,18 @@
 | GUERNSEY SERVICES FOR SENIORS | Guernsey | listing address 100 S Wyoming St not confirmed by any map source |
 | GUERNSEY SUNRISE HOME EC KIT | Guernsey | not found: no listing found for this kitchen; search found only Guernsey-Sunrise school references without this address |
 | GYPSY TREATS LLC | Pinedale | not found: no public listing found (likely home-based) |
+| Glorietta | Jackson | listing address 242 N Glenwood St contradicts the record (240 N Glenwood Dr) |
+| Goosewing Guest Ranch | Kelly | listing address 24400 E Cottonwood Creek Rd contradicts the record (24000 E Cottonwood Rd) |
+| Grand Targhee Lobby Shop | Alta | listing address 3300 E Ski Hill Rd not confirmed by any map source |
+| Grand Targhee Munchin Marmots | Alta | listing address 3300 E Ski Hill Rd not confirmed by any map source |
+| Grand Targhee Ski Resort | Alta | listing address 3300 E Ski Hill Rd not confirmed by any map source |
+| Grand Targhee Ski Resort | Alta | listing address 3300 E Ski Hill Rd not confirmed by any map source |
+| Grand Targhee Ski Resort | Alta | listing address 3300 E Ski Hill Rd not confirmed by any map source |
+| Grand Targhee Ski Resort | Alta | listing address 3300 E Ski Hill Rd not confirmed by any map source |
+| Grand Targhee Ski Resort | Alta | listing address 3300 E Ski Hill Rd not confirmed by any map source |
+| Grand Targhee Ski Resort | Alta | listing address 3300 E Ski Hill Rd not confirmed by any map source |
+| Grand Targhee Ski Resort | Alta | listing address 3300 E Ski Hill Rd not confirmed by any map source |
+| Granite Hoback Ranch | Jackson | listing address 9400 Macleod Rd not confirmed by any map source |
 | HALF MOON LAKE LODGE | Pinedale | listing address 208 Forest Service Road 114 not confirmed by any map source |
 | HALF PINTS CHUCKWAGON LLC | Douglas | not found: no public listing found; likely chuckwagon/event vendor |
 | HANGRY SERVICES  (VIN 7KD1E1425PU904365) | Wright | not found: mobile unit, no fixed location |
@@ -172,10 +213,21 @@
 | HUBBARD'S CUPBOARD | Wheatland | low confidence: 2015 tour guide places the lodge on Cottonwood Park Rd near Laramie Peak FD (Laramie Peak area, not Wheatland town); no house number |
 | HUNTER PEAK RANCH | Cody | listing coordinates 61 km from town |
 | HYDRO-KUBE | Sheridan | listing address 1520 1/2 Coffeen Ave not confirmed by any map source |
+| High Plains Concessions, LLC | Cheyenne | low confidence: Record address is Curt Gowdy State Park; park bid for camp store/food concession, but High Plains Concessions as operator unconfirmed |
+| Holiday Inn Express | Cheyenne | listing address 1741 Fleischli Pkwy contradicts the record (1781 Fleischli Pkwy, Cheyenne, WY, USA) |
+| Hotel Yellowstone | Jackson | listing address 1775 NE Butte Rd not confirmed by any map source |
 | ICY SUNSHINE | Fort Bridger | not found: no web listing found |
+| Inversion | Jackson | listing address 260 W Pearl Ave contradicts the record (230 W Pearl Ave) |
+| I’ Scream 4 Ice Cream | Bar Nunn | not found: no public listing found; record has PO Box only (likely mobile/concession) |
+| I’ Scream 4 Wings | Casper | not found: no public listing found; record has PO Box only (likely mobile/concession) |
 | JARRARD PARK FOUNDATION CONCESSION | Kaycee | not found: record address is a PO Box; Harold Jarrard Park (Kaycee) found but no page gives its street address |
 | JIM BRIDGER TRADING POST | Fort Bridger | not found: no listing for this business; only Fort Bridger State Historic Site (37000 I-80BL, different phone) found |
 | JOHNSON COUNTY FAIR BOARD | Buffalo | listing address 18 Fairgrounds Rd not confirmed by any map source |
+| Jackson Hole Distributing | Jackson | not found: no listing with a street address found; only a phone (307-733-5609) on a brewery distributor list |
+| Jackson Hole Market Place - South | Jackson | listing address S Hwy 89 not confirmed by any map source |
+| Jamaica One Stop Kitchen | Cheyenne | not found: not found: no listing for Jamaica One Stop Kitchen in Cheyenne |
+| Jedediah Corp | Jackson | low confidence: Record address is Spring Creek Ranch (Granary restaurant listed there; others say 1800 Spirit Dance Rd); link to 'Jedediah Corp' unconfirmed |
+| John Colter Elementary School | Jackson | listing address 1855 High School Rd contradicts the record (1830 High School Rd) |
 | K-DOGS AND CATERING (COMMISSARY DEPENDENT) | Lusk | not found: commissary-dependent caterer/hot dog vendor, no public listing found |
 | K-Z GUEST RANCH | Cody | listing address 3477 Crandall Rd not confirmed by any map source |
 | KARA CREEK SALOON | Sundance | listing address 19 Ridge View Dr not confirmed by any map source |
@@ -207,6 +259,11 @@
 | LOAF N JUG #134 | Marbleton | listing address 109 US Hwy 189 not confirmed by any map source |
 | LODGEOPS LLC DBA BEAR LODGE RESORT | Dayton | listing address 5600 US Hwy 14A not confirmed by any map source |
 | LYMAN MAIN KITCHEN (MIDDLE SCHOOL) | Lyman | not found: record gives no street address; OSM has only Lyman High School and Lyman Intermediate School, middle school building not identified |
+| La Michoacana de Jackson Hole | Jackson | not found: no public listing found for La Michoacana in Jackson or at 870 US-89 |
+| La Taqueria Cafe Familiar | Casper | not found: no public listing found; record address is a mobile-home-park lot |
+| Little Bear Inn | Cheyenne | listing address 1700 Little Bear Rd not confirmed by any map source |
+| Little Jennie Ranch Chuckwagon | Bondurant | listing address 332 Dell Creek Rd not confirmed by any map source |
+| Lodge at Willard Springs The | Buffalo | listing address 43330 Big Horn Mountain Rd contradicts the record (43300 Big Horn Mtn Rd Nat Co) |
 | MAG'S MOBILE KITCHEN | Encampment | not found: mobile unit, no fixed location |
 | MAIN SQUEEZE LEMONADE 2 | Gillette | not found: likely mobile lemonade stand; no listing found; record phone malformed (397-) |
 | MAIN SQUEEZE LEMONADE | Gillette | not found: no Gillette listing found; likely mobile lemonade vendor |
@@ -233,6 +290,12 @@
 | MT VIEW SENIOR CITIZENS CTR | Mountain View | low confidence: No listing at 330 2nd West found; a library/senior center building is listed at 322 W 2nd St nearby; phone unconfirmed |
 | MT. VIEW K-8 SCHOOL KITCHEN | Mountain View | listing address 3100 County Road 241 not confirmed by any map source |
 | MULLY'S MEATS | Laramie | not found: no web listing found for Mully's Meats in Laramie |
+| Maho | Jackson | not found: no public listing found for Maho at 206 Deer Dr, Jackson |
+| Maho | Jackson | not found: not found: no listing for Maho at 206 Deer Dr, Jackson |
+| Metro Coffee Company Centennial Hills | Casper | listing address 4130 Centennial Hills Blvd Ste 100 contradicts the record (4100 Centenial Hills Blvd) |
+| Morales Home Made | DRIGGS | low confidence: Duplicate record; Mexican food vendor using Driggs incubator kitchen building; no own listing at this address |
+| Morales Home Made | DRIGGS | low confidence: Mexican food vendor (fairs); record address is Driggs incubator kitchen building; no own listing at this address |
+| Mountain Modern Motel | Jackson | listing address 380 W Broadway contradicts the record (400 W Broadway) |
 | N G TOP FIVE CLUB | Guernsey | not found: no public listing found for a Top Five Club at Camp Guernsey (military installation) |
 | NAN'S CAFE | Mountain View | listing address 653 WY-414 not confirmed by any map source |
 | NATIVE ROOTS | Greybull | not found: no public listing found for Native Roots in Greybull |
@@ -251,6 +314,7 @@
 | ON THE HOOK FISH AND CHIPS TRUCK 20 (VIN#3HAEWMML6LL334942) | Laramie | not found: mobile unit, no fixed location (record address appears to be an owner/base residence; no listed commissary) |
 | OUR WYOMING LIFE | Gillette | listing address 1141 State Highway 50 not confirmed by any map source |
 | OVERTHRUST FIELD SNACK BAR | Evanston | not found: no web listing found for Overthrust Field snack bar |
+| Osprey Beverages | Jackson | not found: not found: Osprey Beverages LLC is a beer distributor; no street address found on Hwy 89 S |
 | P.C. 4-H LEADER'S COUNCIL | Wheatland | listing address 59 Antelope Gap Rd contradicts the record (57 ANTELOPE GAP RD) |
 | PAHASKA TEPEE RESORT | Cody | listing address 183 North Fork Hwy not confirmed by any map source |
 | PAINTROCK LODGE | Greybull | low confidence: Backcountry outfitter lodge in Big Horn Mtns near Cloud Peak trailhead; listed with Greybull PO Box 509 only, no street address |
@@ -265,6 +329,14 @@
 | POKE'S PUB | Laramie | listing address Wyoming Union, lower level (UW campus, 1000 E University Ave) not confirmed by any map source |
 | POSSUM PETE'S | Pavillion | listing address (none) not confirmed by any map source |
 | POWELL COUNTRY CLUB | Powell | listing address 600 WY-114 contradicts the record (600 HWY 114) |
+| Pathfinder Marina | Alcova | listing address 28606 S Pathfinder Rd not confirmed by any map source |
+| Paul Paul's Asian Cajun and Soul |  | not found: not found: no listing for Paul Paul's Asian Cajun and Soul at 739 W Dale Blvd |
+| Paul Paul's Asian, Cajun & Soul (Mall) | Cheyenne | low confidence: Only the mall's address is confirmed (CBL); no listing for Paul Paul's itself |
+| Paul Paul's Asian, Cajun & Soul (Mall) | Cheyenne | not found: not found: no listing for Paul Paul's Asian, Cajun & Soul in Frontier Mall (1400 Dell Range Blvd) |
+| Pinky G’s Pizzeria | Jackson | listing gives a shared address (several places on one point) |
+| Pinky G’s Pizzeria | Jackson | listing gives a shared address (several places on one point) |
+| Pretzel Maker/TCBY | Cheyenne | listing gives a shared address (several places on one point) |
+| R Lazy S Ranch | Teton Village | listing address 7800 N Moose Wilson Rd not confirmed by any map source |
 | RAILROAD EXPRESSO | Pavillion | not found: no web listing found for this coffee business near Pavillion |
 | RAILROAD EXPRESSO | Riverton | not found: no web listing found for Railroad Expresso in Riverton |
 | RAM CENTER | Sundance | not found: no listing found for 'Ram Center' at 18048 US Hwy 14 Sundance or phone 307-257-3193 |
@@ -281,6 +353,11 @@
 | ROLLIN RAE'S (VIN 019058) | Kaycee | not found: mobile unit, no fixed location (Rollin Rae's food truck, Kaycee/Edgerton; no commissary address listed online) |
 | ROUND UP CONCESSIONS | Cody | not found: no web listing found for this name/address in Cody |
 | RUFF'S ROZET BAR | Rozet | low confidence: Radio story: Rozet Bar across from elementary school on Jack Smith Rd; no address/phone, 'Ruff's' name unconfirmed |
+| Ranch Eats LLC | Cheyenne | low confidence: Ranch Eats (food trucks + catering) opened downtown cafe 2025; record's 4297 228 Rd (rural, likely truck/catering base) not confirmed |
+| Ranch Streets | Cheyenne | not found: no public listing found for Ranch Streets; Rd 228 address looks like a residence/rural base |
+| Rebels Twisted Soda | Casper | not found: no web listing found for this name in Casper |
+| Red Rock Ranch | Kelly | listing address 17760 E Upper Gros Ventre River Rd not confirmed by any map source |
+| Renzio’s Greek Food | Cheyenne | listing gives a shared address (several places on one point) |
 | SAFEWAY #467 | Douglas | listing address 1900 E Richards St contradicts the record (1500 E RICHARDS ST) |
 | SAGEBRUSH GRILLE | Riverton | not found: no web listing found for Sagebrush Grille at 1400 E Washington, Riverton |
 | SALT RIVER CENTER | Afton | listing address 540 S Washington St not confirmed by any map source |
@@ -321,6 +398,13 @@
 | SWEET ART CAKE COMPANY | Lovell | not found: no web listing found for Sweet Art Cake Company in Lovell |
 | SWEET MARIE'S BAKESHOP | Saratoga | listing address 117 W Bridge St contradicts the record (111 W Bridge ST) |
 | SWEETGRASS AT THUNDERBASIN | Weston | listing address 1408 Rocky Point Rd not confirmed by any map source |
+| Safeway #2667 - S Greeley | Cheyenne | listing address 700 S Greeley Hwy contradicts the record (710 S Greeley Hwy) |
+| Sidewinders WB | Wilson | listing address 2550 Moose Wilson Rd not confirmed by any map source |
+| Sky Terrace Lounge and Restaurant | Casper | listing address 8500 Airport Pkwy, Ste 101 not confirmed by any map source |
+| Snake River Roasting Company | Jackson | listing gives a shared address (several places on one point) |
+| Snake River Roasting Company | Jackson | listing gives a shared address (several places on one point) |
+| Snake River Roasting Company | Jackson | listing gives a shared address (several places on one point) |
+| Soda Springs | Mills | not found: no public listing found for Soda Springs at 4461 W Highway St, Mills |
 | TA GUEST RANCH INC. | Buffalo | listing address 28623 Old Hwy 87 not confirmed by any map source |
 | TAMI WALDNER LLC MOBILE | Rozet | not found: mobile unit, no fixed location |
 | TAQUERIA EL PRIMO VIN# 4T91E2029NH424152 | Laramie | not found: mobile unit, no fixed location |
@@ -369,6 +453,18 @@
 | TROUBLE'S LINE SHACK | Dubois | listing address 448 Union Pass Rd not confirmed by any map source |
 | TROY'S ROLL'N CHUCKWAGON  1W4200G2664060777 | Fort Washakie | not found: mobile unit, no fixed location |
 | TWISTERS RESTAURANT AND BED & BREAKFAST | Guernsey | listing address 84 N Wyoming Ave not confirmed by any map source |
+| Tacos Doña Mari | Cheyenne | not found: no web listing found for this name in Cheyenne (possibly a mobile/small vendor) |
+| Tacos y Tortas Leon Brothers | Mills | not found: no web listing found for Tacos y Tortas Leon Brothers in Mills/Casper |
+| Tammah Jackson Hole | Wilson | not found: not found: no listing for Tammah Jackson Hole (record gives only a road junction) |
+| Teddy's Trailer Treats | Cheyenne | not found: mobile unit, no fixed location |
+| Teton Maple Exchange | Jackson | listing address 8450 S Henrys Rd not confirmed by any map source |
+| The Bird MFU | Jackson | not found: mobile unit, no fixed location |
+| The Playground | Cheyenne | listing gives a shared address (several places on one point) |
+| The Rose Jackson Hole | Jackson | listing gives a shared address (several places on one point) |
+| The Vault of Jackson Hole | Jackson | listing address 615 W Elk Ave Units 1-3 not confirmed by any map source |
+| Togwotee Mountain Lodge | Moran | listing address 27655 US-26 not confirmed by any map source |
+| Togwotee Mountain Lodge | Moran | listing address 27655 US-26 not confirmed by any map source |
+| Trout on Inn | Casper | listing address 18193 WY-220 not confirmed by any map source |
 | UFC CJ'S EXPRESS | Laramie | listing gives a shared address (several places on one point) |
 | UFC ROLLING MILL CAFE | Laramie | listing gives a shared address (several places on one point) |
 | UNCLE SASSY FARMS, LLC | Lander | listing address (none) not confirmed by any map source |
@@ -391,6 +487,7 @@
 | WINDMILL INN | Cody | listing address Stagecoach Trail contradicts the record (322 STAGE COACH TRL) |
 | WMC-PBD LLC | Pine Bluffs | listing address 322 N Beech St not confirmed by any map source |
 | WOODS LANDING RESORT | Jelm | listing address 9 State Highway 10 contradicts the record (7 State Hw 10) |
+| WY Knot Pretzel Co. | Casper | not found: mobile unit, no fixed location |
 | WYO BOWLS (16HGB16295G072120) | Saratoga | not found: mobile unit, no fixed location (VIN-identified unit; 40 TNT Dr base not confirmed by any listing) |
 | WYO BOWLS LLC | Saratoga | not found: no web listing found for Wyo Bowls in Saratoga |
 | WYO MEAL CO | Sheridan | not found: no web listing found for Wyo Meal Co in Sheridan; record has only a PO Box |
@@ -406,6 +503,10 @@
 | WYOMING LIFE RESOURCE CENTER CANTEEN | Lander | low confidence: Campus address and phone 307-335-6700 match; Building 410 canteen location not stated anywhere |
 | WYOMING MUDSLINGERS | Sheridan | not found: no web listing found for Wyoming Mudslingers in Sheridan or for 654 N Brundage Ln |
 | WYOMING WOMEN'S CENTER | Lusk | listing address 1000 W Griffith Blvd not confirmed by any map source |
+| Wagonhound Wine Co. | Cheyenne | listing address 1610 Capitol Ave contradicts the record (1612 Capitol Avenue, Cheyenne, WY, USA) |
+| White Antelope Barn | Cheyenne | listing address 1876 Mountain Shadow Ln N not confirmed by any map source |
+| Wyoming Classical Academy | Mills | listing address 6389 Poison Spider Ln not confirmed by any map source |
+| Wyoming Philly Wagon | Mills | not found: mobile unit, no fixed location |
 | Y.E.S. TAMMY HLADKY CENTER OF HOPE | Gillette | listing address 905 N Gurley Ave, Building C not confirmed by any map source |
 | YELLOWSTONE VALLEY INN | Cody | listing address 3324 N Fork Hwy not confirmed by any map source |
 | ZANDERS CATERING INC | Lander | not found: no web listing found for Zanders Catering in Lander or at 101 Garfield St |

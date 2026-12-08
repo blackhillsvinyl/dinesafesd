@@ -45,7 +45,7 @@ if (!dir) throw new Error('usage: apply-wy-listings <dir with results-*.jsonl> [
 
 async function main() {
   const results = new Map<string, Result>();
-  for (const f of readdirSync(dir).filter((f) => /^results-(r2-)?\d+\.jsonl$/.test(f)).sort()) {
+  for (const f of readdirSync(dir).filter((f) => /^results-(r[23]-)?\d+\.jsonl$/.test(f)).sort()) {
     for (const line of readFileSync(path.join(dir, f), 'utf8').split('\n')) {
       if (!line.trim()) continue;
       try {
