@@ -81,7 +81,10 @@ async function main() {
   if (state === 'wy') {
     results.push([WY_PORTAL.agency, await runPortal(WY_PORTAL, full)]);
     // Local health departments publish on their own platform
-    if (LOCAL_DEPARTMENTS_ENABLED) {
+    // The local departments' site refuses requests from GitHub's runners
+    // (403 on the first request, 2026-12-07). They are read from the
+    // always-on machine instead (npm run sync:local); CI does not retry them.
+    if (LOCAL_DEPARTMENTS_ENABLED && process.env.GITHUB_ACTIONS !== 'true') {
       for (const dept of LOCAL_DEPARTMENTS) results.push([dept.agency, await runLocalDepartment(dept, full)]);
     }
   } else {
