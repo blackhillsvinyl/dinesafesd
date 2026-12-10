@@ -59,7 +59,10 @@ async function main() {
   };
   const counts: Record<string, number> = {};
   let failed = 0;
+  let inARow = 0;
+  let stopped = false;
   for (const row of index.restaurants) {
+    if (stopped) break;
     if (row.state !== 'WY' || row.geo_precision === 'rooftop' || row.geo_precision === 'address') continue;
     const r = store.getRestaurant(row.id);
     if (!r) continue;
@@ -80,9 +83,14 @@ async function main() {
       }
     } catch (e) {
       failed++;
+      if (++inARow >= 5) {
+        console.error('  The parcel service failed 5 times in a row (likely down); stopping this pass. Remaining records are tried next run.');
+        stopped = true;
+      }
       console.error(`  parcel lookup failed for ${r.name}: ${String(e).slice(0, 100)}`);
       continue;
     }
+    inARow = 0;
     const d = decideHouseNumber(r.address, points);
     counts[d.kind] = (counts[d.kind] ?? 0) + 1;
     if (d.kind !== 'match') continue;

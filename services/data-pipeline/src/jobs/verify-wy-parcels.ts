@@ -92,9 +92,11 @@ async function main() {
   const counts: Record<string, number> = {};
   const unresolved: string[] = [];
   let failed = 0;
+  let inARow = 0;
+  let stopped = false;
   let done = 0;
   for (const row of todo) {
-    if (done >= limit) break;
+    if (done >= limit || stopped) break;
     done++;
     const r = store.getRestaurant(row.id);
     if (!r) continue;
@@ -107,9 +109,14 @@ async function main() {
         decision = decideParcel(r.address, { lat: r.latitude, lng: r.longitude }, await parcelsNear(num, { lat: r.latitude, lng: r.longitude }, canonStreet(r.address)?.name.split(' ')[0] ?? null));
       } catch (e) {
         failed++;
+        if (++inARow >= 5) {
+          console.error('  The parcel service failed 5 times in a row (likely down); stopping this pass. Remaining records are tried next run.');
+          stopped = true;
+        }
         console.error(`  parcel lookup failed for ${r.name} (${r.address}, ${r.city}): ${String(e).slice(0, 100)}`);
         continue;
       }
+      inARow = 0;
       await new Promise((res) => setTimeout(res, PAUSE_MS));
     }
     counts[decision.kind] = (counts[decision.kind] ?? 0) + 1;

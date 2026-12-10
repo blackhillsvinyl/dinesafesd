@@ -21,6 +21,14 @@ main() {
   notify() { osascript -e "display notification \"$1\" with title \"DineSafeSD local sync\"" >/dev/null 2>&1 || true; }
   fail() { echo "FAILED: $1"; notify "Failed: $1"; exit 1; }
 
+  # No network yet (e.g. just woke from sleep): retry every 15 min for an hour
+  local tries=0
+  until curl -s -m 20 -o /dev/null https://github.com; do
+    (( ++tries > 4 )) && fail "no network connection for an hour"
+    echo "No network; retrying in 15 min"
+    sleep 900
+  done
+
   [[ -d "$DIR/.git" ]] || git clone -q "$REPO" "$DIR" || fail "could not clone the repo"
   cd "$DIR" || fail "no sync directory"
 
