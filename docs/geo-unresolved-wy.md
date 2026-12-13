@@ -352,6 +352,7 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | RAILROAD EXPRESSO | 35 Tunnel Hiill RD | Pavillion | none: no OSM place with this address or name near the town |
 | RAILROAD EXPRESSO | 940 College View DR | Riverton | none: no OSM place with this address or name near the town |
 | RAM CENTER | 18048 US HWY 14 | Sundance | none: no OSM place with this address or name near the town |
+| RANCHO CHICO MEXICAN FOOD AND CANTINA INC | 1219 Sheridan AVE | Cody | none: no OSM place with this address or name near the town |
 | RAND CREEK RANCH | 3080 NORTHFORK HWY | Cody | none: no OSM place with this address or name near the town |
 | RECLUSE SCHOOL | 13 GREENOUGH RD | Recluse | none: no OSM place with this address or name near the town |
 | RED CLIFF BIBLE CAMP | 104 Bible Camp RD | Cora | none: no OSM place with this address or name near the town |
