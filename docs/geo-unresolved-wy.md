@@ -352,7 +352,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | RAILROAD EXPRESSO | 35 Tunnel Hiill RD | Pavillion | none: no OSM place with this address or name near the town |
 | RAILROAD EXPRESSO | 940 College View DR | Riverton | none: no OSM place with this address or name near the town |
 | RAM CENTER | 18048 US HWY 14 | Sundance | none: no OSM place with this address or name near the town |
-| RANCHO CHICO MEXICAN FOOD AND CANTINA INC | 1219 Sheridan AVE | Cody | none: no OSM place with this address or name near the town |
 | RAND CREEK RANCH | 3080 NORTHFORK HWY | Cody | none: no OSM place with this address or name near the town |
 | RECLUSE SCHOOL | 13 GREENOUGH RD | Recluse | none: no OSM place with this address or name near the town |
 | RED CLIFF BIBLE CAMP | 104 Bible Camp RD | Cora | none: no OSM place with this address or name near the town |
@@ -388,7 +387,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | SHIRLEY'S BED & BREAKFAST | 1994 HWY 34 | Wheatland | none: no OSM place with this address or name near the town |
 | SHOOTING STAR ACADEMY | 750 1/2 KANSAS AVE | Lovell | none: no OSM place with this address or name near the town |
 | SIDE SADDLE COFFEE CO., LLC | 2409 Big Horn AVE | Worland | none: no OSM place with this address or name near the town |
-| SIPS COFFEE COMPANY | 1128 12th ST | Cody | none: no OSM place with this address or name near the town |
 | SIPS COFFEE COMPANY | 212 W Birch ST | Glenrock | none: no OSM place with this address or name near the town |
 | SMART-START QUALITY CHILD CARE | 1022 N 8TH WEST | Riverton | none: no OSM place with this address or name near the town |
 | SNOCAPD | 590 S Washington ST | Afton | none: no OSM place with this address or name near the town |
