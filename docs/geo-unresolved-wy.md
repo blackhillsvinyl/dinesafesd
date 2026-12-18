@@ -102,6 +102,7 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | CONVERSE COUNTY DETENTION CENTER | 1201 Mesa DR DR | Douglas | none: no OSM place with this address or name near the town |
 | CREEKSIDE LODGE | 995 NORTH FORK HWY | Cody | none: no OSM place with this address or name near the town |
 | CROSSED SABRES RANCH | 829 NORTH FORK HWY | Cody | none: no OSM place with this address or name near the town |
+| CROWBAR BAR & GRILL | 2802 Rochelle DR | Rawlins | none: no OSM place with this address or name near the town |
 | CY Middle School | 4400 Cyclone Drive | Casper | conflict: OSM has this name at 2900 Cyclone Drive |
 | Cadillac Ranch Bar Inc | 3307 E Lincolnway | Cheyenne | none: no OSM place with this address or name near the town |
 | Caldera House | 220 Village Rd | Teton Village | none: no OSM place with this address or name near the town |
