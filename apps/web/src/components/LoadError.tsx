@@ -22,10 +22,11 @@ export default function LoadError({ what, onRetry, busy = false }: Props) {
 export function SourceNotices({ notices }: { notices: string[] }) {
   if (notices.length === 0) return null;
   return (
-    <div className="source-notice" role="status">
+    <details className="source-notice">
+      <summary>Recent inspections may be missing · Source details</summary>
       {notices.map((n) => (
         <p key={n}>{n}</p>
       ))}
-    </div>
+    </details>
   );
 }

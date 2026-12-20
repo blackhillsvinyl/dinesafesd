@@ -1,3 +1,4 @@
+import { isMappable } from '@dinesafe/inspection/geo';
 import { useState, useRef, useCallback, useEffect, Component, type ReactNode } from 'react';
 import {
   StyleSheet,
@@ -26,7 +27,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   useRestaurantsNearby,
   useSearchRestaurants,
-  useLatestViolations,
+  useLatestInspection,
 } from '../../hooks/useRestaurants';
 import { RestaurantCard } from '../../components/restaurant/RestaurantCard';
 import RestaurantQuickView from '../../components/map/RestaurantQuickView';
@@ -122,8 +123,8 @@ export default function MapScreen() {
     useRestaurantsNearby(center[1], center[0], radiusMiles);
   const { data: searchResults, isLoading: isLoadingSearch } =
     useSearchRestaurants(debouncedQuery);
-  const { data: violations, isLoading: isLoadingViolations } =
-    useLatestViolations(selectedRestaurant?.id ?? null);
+  const { data: latestInspection, isLoading: isLoadingViolations } =
+    useLatestInspection(selectedRestaurant?.id ?? null);
 
   const { data: filteredNearby, count: filteredCount, activeFilterCount } =
     useFilteredRestaurants(nearbyRestaurants, filters, sort);
@@ -138,8 +139,7 @@ export default function MapScreen() {
   // only, and places with no inspection since before 2025 may be closed
   const mapMarkers =
     displayed
-      ?.filter((r) => r.geo_precision === 'rooftop' || r.geo_precision === 'address')
-      .filter((r) => (r.latest_inspection_date ?? '') >= '2025-01-01')
+      ?.filter(isMappable)
       .slice(0, markerLimit) ?? [];
 
   useEffect(() => {
@@ -223,7 +223,7 @@ export default function MapScreen() {
   }, []);
 
   const handleShowOnMap = useCallback((r: Restaurant) => {
-    if (r.latitude && r.longitude) {
+    if (isMappable(r)) {
       isAnimatingRef.current = true;
       cameraRef.current?.setCamera({
         centerCoordinate: [r.longitude, r.latitude],
@@ -288,7 +288,7 @@ export default function MapScreen() {
       <RestaurantCard
         restaurant={item}
         onPress={() => handleDetails(item)}
-        onShowOnMap={() => handleShowOnMap(item)}
+        onShowOnMap={isMappable(item) ? () => handleShowOnMap(item) : undefined}
       />
     ),
     [handleDetails, handleShowOnMap]
@@ -343,7 +343,7 @@ export default function MapScreen() {
                   selectedRestaurant?.id === r.id && styles.pinActive,
                 ]}
               >
-                <Text style={styles.pinText}>
+                <Text style={[styles.pinText, { color: getResultTheme(r.latest_score ?? null, r.latest_compliance).onMarker }]}>
                   {resultPinText(r.latest_score ?? null, r.latest_compliance)}
                   {isPerfectScore(r.latest_score ?? null) ? ' \u2605' : ''}
                 </Text>
@@ -390,14 +390,14 @@ export default function MapScreen() {
       {MAP_AVAILABLE && (
         <View style={[styles.mapControls, { top: insets.top + 10 }]}>
           {userLocation && (
-            <Pressable style={styles.mapControlBtn} onPress={handleCenterOnUser}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Center on my location" style={styles.mapControlBtn} onPress={handleCenterOnUser}>
               <Ionicons name="locate" size={20} color="#0f172a" />
             </Pressable>
           )}
-          <Pressable style={styles.mapControlBtn} onPress={handleZoomIn}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" style={styles.mapControlBtn} onPress={handleZoomIn}>
             <Ionicons name="add" size={22} color="#0f172a" />
           </Pressable>
-          <Pressable style={styles.mapControlBtn} onPress={handleZoomOut}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" style={styles.mapControlBtn} onPress={handleZoomOut}>
             <Ionicons name="remove" size={22} color="#0f172a" />
           </Pressable>
         </View>
@@ -417,7 +417,8 @@ export default function MapScreen() {
             scoreTrend={selectedRestaurant.score_trend}
             violationHistory={selectedRestaurant.violation_history}
             violationTrend={selectedRestaurant.violation_trend}
-            violations={violations ?? null}
+            inspection={latestInspection}
+            source={selectedRestaurant.source}
             isLoading={isLoadingViolations}
             onViewDetails={() => router.push(`/restaurant/${selectedRestaurant.id}`)}
             onClose={() => setSelectedRestaurant(null)}

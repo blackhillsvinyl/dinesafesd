@@ -1,10 +1,12 @@
+import { latestStatus } from '@dinesafe/inspection/inspection';
+import { isVerifiedLocation } from '@dinesafe/inspection/geo';
 import { useQuery } from '@tanstack/react-query';
 import { fetchIndex, fetchRestaurant, distanceMeters } from '../lib/api';
-import type { Restaurant, RestaurantDetail, RestaurantWithDistance, Violation } from '../types';
+import type { Restaurant, RestaurantDetail, RestaurantWithDistance } from '../types';
 
 /**
  * All list/map/discover/search data derives from one static index file
- * (~2,600 SD restaurants, a few hundred KB) fetched once and cached.
+ * fetched once and cached.
  */
 export function useRestaurantIndex() {
   return useQuery({
@@ -35,6 +37,7 @@ export function useRestaurantsNearby(latitude: number, longitude: number, radius
   const data: RestaurantWithDistance[] | undefined =
     enabled && index
       ? index.restaurants
+          .filter(isVerifiedLocation)
           .map((r) => ({
             ...r,
             distanceMeters: distanceMeters(latitude, longitude, r.latitude, r.longitude),
@@ -67,14 +70,9 @@ export function useRestaurant(id: string) {
 }
 
 /** Violations from the most recent inspection (used by the map quick view). */
-export function useLatestViolations(restaurantId: string | null) {
+export function useLatestInspection(restaurantId: string | null) {
   const { data, isLoading, error } = useRestaurant(restaurantId ?? '');
-  const violations: Violation[] | undefined = restaurantId
-    ? data
-      ? (data.inspections[0]?.violations ?? [])
-      : undefined
-    : [];
-  return { data: violations, isLoading: !!restaurantId && isLoading, error };
+  return { data: data?.inspections[0], isLoading: !!restaurantId && isLoading, error };
 }
 
 export function useCodeRedRestaurants() {
@@ -142,7 +140,7 @@ export function useHandwashingIssues() {
 export function usePerfectRecord() {
   return useIndexDerived((restaurants) =>
     restaurants
-      .filter((r) => r.latest_score === 100 && !r.has_critical_violations)
+      .filter((r) => r.latest_score === 100 && latestStatus(r).kind === 'none-recorded')
       .sort((a, b) => (b.latest_inspection_date ?? '').localeCompare(a.latest_inspection_date ?? ''))
       .slice(0, 10)
   );

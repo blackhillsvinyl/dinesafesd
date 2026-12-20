@@ -93,6 +93,9 @@ export function FeedCard({
             </>
           ) : null}
         </View>
+        {restaurant.has_critical_violations && !meta?.startsWith('Critical violations') && (
+          <Text style={{ color: '#991b1b', fontWeight: '700' }}>Critical violation on latest inspection</Text>
+        )}
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
       </View>
 

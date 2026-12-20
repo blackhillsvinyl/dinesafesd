@@ -6,7 +6,7 @@ data — no accounts, no tracking, **no backend**.
 
 ## Features
 
-- Interactive map with color-coded restaurant markers by inspection score
+- Interactive map with score markers, a desktop results sidebar and a draggable phone list
 - Search restaurants by name, city, or address, with filters
 - Detailed inspection history and violations
 - Save favorites and watchlist (stored on-device)
@@ -34,12 +34,19 @@ GitHub Action (daily) ─► pipeline ─► apps/web/public/data/*.json ─► 
   `src/lib/store.ts`, which writes the JSON tree and computes derived fields
   (latest/average score, violation categories)
 
+Both clients import the same rules from `@dinesafe/inspection`. A score alone
+does not establish a violation count. The shared inspection helpers preserve
+missing counts, official totals and the severity information available from
+each source. The location helpers distinguish a verified address from a
+place eligible for display on the map.
+
 ## Project Structure
 
 ```
 dinesafesd/
 ├── apps/mobile/          # React Native Expo app
 ├── apps/web/             # Web app + legal pages + published data files
+├── packages/inspection/  # Shared types, inspection findings, score colors and map eligibility
 ├── services/data-pipeline/ # Data ingestion (SD DOH + Sioux Falls SWEEPS)
 └── .github/workflows/    # Daily/monthly sync schedule (commits data)
 ```

@@ -71,7 +71,7 @@ export default function DiscoverScreen() {
           isLoading={codeRed.isLoading}
         >
           {codeRed.data?.length === 0 && (
-            <Text style={styles.emptyText}>No critical violations in the last 90 days</Text>
+            <Text style={styles.emptyText}>No critical violations reported in the last 90 days</Text>
           )}
           {codeRed.data?.map((r) => (
             <FeedCard
@@ -149,20 +149,20 @@ export default function DiscoverScreen() {
         {/* Perfect Record */}
         <FeedSection
           icon="shield-checkmark"
-          title="Perfect Record"
-          subtitle="Score 100, zero violations"
+          title="Top scores"
+          subtitle="Latest score 100, no violations recorded"
           accent={COLORS.perfect}
           isLoading={perfectRecord.isLoading}
         >
           {perfectRecord.data?.length === 0 && (
-            <Text style={styles.emptyText}>No perfect records found</Text>
+            <Text style={styles.emptyText}>No matching inspections found</Text>
           )}
           {perfectRecord.data?.map((r) => (
             <FeedCard
               key={r.id}
               restaurant={r}
               accent={COLORS.perfect}
-              meta="★ Flawless inspection"
+              meta="No violations recorded"
             />
           ))}
         </FeedSection>

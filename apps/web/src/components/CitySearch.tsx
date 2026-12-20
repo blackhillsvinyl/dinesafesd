@@ -235,6 +235,12 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
     setActive(-1);
   }, [q]);
 
+  useEffect(() => {
+    if (showList && active >= 0) {
+      document.getElementById(`cs-opt-${active}`)?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [active, showList]);
+
   const close = (clear: boolean) => {
     if (clear) setQuery('');
     setOpen(false);

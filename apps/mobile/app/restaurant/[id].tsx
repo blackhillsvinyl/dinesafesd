@@ -1,3 +1,4 @@
+import { severityLabel, publishedSeverity } from '@dinesafe/inspection/inspection';
 import { useCallback } from 'react';
 import {
   StyleSheet,
@@ -19,7 +20,7 @@ import { useIsOnWatchlist, useToggleWatchlist } from '../../hooks/useWatchlist';
 import type { Inspection, Violation } from '../../types';
 import ScoreTrendChart from '../../components/violations/ScoreTrendChart';
 import ViolationSummaryCard from '../../components/violations/ViolationSummaryCard';
-import { getScoreColor, getResultTheme, complianceLabel, resultPinText, isPerfectScore } from '../../utils/scoring';
+import { getResultTheme, complianceLabel, resultPinText, isPerfectScore } from '../../utils/scoring';
 
 export default function RestaurantDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -93,7 +94,7 @@ export default function RestaurantDetailScreen() {
       <View
         style={[
           styles.headerBand,
-          { backgroundColor: getResultTheme(restaurant.latest_score ?? null, restaurant.latest_compliance).markerColor },
+          { backgroundColor: getResultTheme(restaurant.latest_score ?? null, restaurant.latest_compliance).color },
         ]}
       />
 
@@ -165,14 +166,14 @@ export default function RestaurantDetailScreen() {
         <View
           style={[
             styles.scoreBadge,
-            { backgroundColor: getResultTheme(restaurant.latest_score ?? null, restaurant.latest_compliance).markerColor },
+            { backgroundColor: getResultTheme(restaurant.latest_score ?? null, restaurant.latest_compliance).color },
           ]}
         >
           <Text style={styles.scoreNumber}>
             {resultPinText(restaurant.latest_score ?? null, restaurant.latest_compliance)}
           </Text>
           {isPerfectScore(restaurant.latest_score ?? null) && (
-            <Text style={styles.starBadge}>{'\u2605'} Perfect</Text>
+            <Text style={styles.starBadge}>{'\u2605'} Score 100</Text>
           )}
           {!isPerfectScore(restaurant.latest_score ?? null) && (
             <Text style={styles.scoreLabel}>
@@ -184,6 +185,9 @@ export default function RestaurantDetailScreen() {
             </Text>
           )}
         </View>
+        {restaurant.has_critical_violations && (
+          <Text style={{ color: '#991b1b', fontWeight: '700' }}>Critical violation on latest inspection</Text>
+        )}
         {restaurant.latest_inspection_date && (
           <Text style={styles.lastInspection}>
             Last inspected{' '}
@@ -212,9 +216,9 @@ export default function RestaurantDetailScreen() {
         ) : (
           restaurant.inspections?.map((inspection: Inspection) => (
             <InspectionItem
+              source={restaurant.source}
               key={inspection.date}
               inspection={inspection}
-              getScoreColor={getScoreColor}
               getSeverityColor={getSeverityColor}
             />
           ))
@@ -233,12 +237,12 @@ export default function RestaurantDetailScreen() {
 }
 
 function InspectionItem({
+  source,
   inspection,
-  getScoreColor,
   getSeverityColor,
 }: {
+  source: string;
   inspection: Inspection;
-  getScoreColor: (score: number | null) => string;
   getSeverityColor: (severity: string) => string;
 }) {
   return (
@@ -253,7 +257,7 @@ function InspectionItem({
         <View
           style={[
             itemStyles.scoreBadge,
-            { backgroundColor: getResultTheme(inspection.score ?? null, inspection.compliance).markerColor },
+            { backgroundColor: getResultTheme(inspection.score ?? null, inspection.compliance).color },
           ]}
         >
           <Text style={itemStyles.score}>{resultPinText(inspection.score ?? null, inspection.compliance)}</Text>
@@ -265,7 +269,7 @@ function InspectionItem({
       )}
 
       {/* Violation Summary Card */}
-      <ViolationSummaryCard violations={inspection.violations ?? []} />
+      <ViolationSummaryCard inspection={inspection} source={source} />
 
       {/* Violations List */}
       {inspection.violations && inspection.violations.length > 0 && (
@@ -275,11 +279,11 @@ function InspectionItem({
               <View
                 style={[
                   itemStyles.severityIndicator,
-                  { backgroundColor: getSeverityColor(violation.severity) },
+                  { backgroundColor: publishedSeverity(violation, source) === 'not-published' ? '#64748b' : getSeverityColor(violation.severity) },
                 ]}
               />
               <View style={itemStyles.violationContent}>
-                <Text style={itemStyles.violationCode}>{violation.code}</Text>
+                <Text style={itemStyles.violationCode}>{violation.code} · {severityLabel(violation, source)}</Text>
                 <Text style={itemStyles.violationDesc}>
                   {violation.description}
                 </Text>

@@ -5,13 +5,8 @@ import { getUniqueCategories } from '../../lib/violationCategories';
 import type { ViolationCategory } from '../../lib/violationCategories';
 import { getResultTheme, complianceLabel, isPerfectScore } from '../../utils/scoring';
 import TrendCue from '../TrendCue';
-import type { ScorePoint, ViolationPoint } from '../../types';
-
-interface Violation {
-  description: string;
-  severity: 'critical' | 'major' | 'minor';
-  corrected: boolean;
-}
+import type { ScorePoint, ViolationPoint, Inspection } from '../../types';
+import { inspectionFindings, findingsSentence } from '@dinesafe/inspection/inspection';
 
 interface Props {
   name: string;
@@ -24,7 +19,8 @@ interface Props {
   scoreTrend: 'up' | 'down' | 'flat' | null;
   violationHistory: ViolationPoint[];
   violationTrend: 'up' | 'down' | 'flat' | null;
-  violations: Violation[] | null;
+  inspection?: Inspection;
+  source: string;
   isLoading: boolean;
   onViewDetails: () => void;
   onClose: () => void;
@@ -33,12 +29,12 @@ interface Props {
 export default function RestaurantQuickView({
   name, address, city, score, compliance, inspectionDate, scoreHistory, scoreTrend,
   violationHistory, violationTrend,
-  violations, isLoading, onViewDetails, onClose,
+  inspection, source, isLoading, onViewDetails, onClose,
 }: Props) {
-  const categories = violations
-    ? getUniqueCategories(violations.map((v) => v.description))
-    : [];
-  const criticalCount = violations?.filter((v) => v.severity === 'critical').length ?? 0;
+  const violations = inspection?.violations ?? [];
+  const findings = inspectionFindings({ ...inspection, violations }, source);
+  const categories = getUniqueCategories(violations.map((v) => v.description));
+  const criticalCount = findings.kind === 'itemized' ? findings.critical : 0;
   const shownCompliance = score === null ? compliance : null;
   const theme = getResultTheme(score, shownCompliance);
   const color = theme.color;
@@ -46,7 +42,7 @@ export default function RestaurantQuickView({
   return (
     <View style={styles.card}>
       {/* Close */}
-      <Pressable style={styles.close} onPress={onClose} hitSlop={14}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close restaurant details" style={styles.close} onPress={onClose} hitSlop={14}>
         <Ionicons name="close" size={16} color="#94a3b8" />
       </Pressable>
 
@@ -96,7 +92,7 @@ export default function RestaurantQuickView({
           <ActivityIndicator size="small" color="#64748b" />
           <Text style={styles.loadText}>Loading violations…</Text>
         </View>
-      ) : categories.length > 0 ? (
+      ) : categories.length > 0 && findings.kind === 'itemized' ? (
         <View style={styles.viols}>
           <Text style={styles.violsLabel}>Violations found:</Text>
           <View style={styles.chips}>
@@ -114,17 +110,14 @@ export default function RestaurantQuickView({
             <View style={styles.critBar}>
               <Ionicons name="alert-circle" size={13} color="#b91c1c" />
               <Text style={styles.critText}>
-                {criticalCount} critical{criticalCount > 1 ? '' : ''} found
+                {criticalCount} marked critical
               </Text>
             </View>
           )}
         </View>
-      ) : violations && violations.length === 0 ? (
-        <View style={styles.cleanBar}>
-          <Ionicons name="shield-checkmark" size={14} color="#15803d" />
-          <Text style={styles.cleanText}>Clean inspection — no violations</Text>
-        </View>
-      ) : null}
+      ) : (
+        <Text style={styles.loadText}>{findingsSentence(findings, { source, score })}</Text>
+      )}
 
       {/* CTA */}
       <Pressable

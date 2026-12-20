@@ -1,3 +1,4 @@
+import { applySeverityRules } from '@dinesafe/inspection/inspection';
 import { WEB_BASE_URL } from '../constants/links';
 import { scopeIndex } from '../constants/scope';
 import type { Restaurant, RestaurantDetail, RestaurantIndex } from '../types';
@@ -15,7 +16,7 @@ async function fetchJson<T>(path: string): Promise<T> {
 
 /** The index, limited to the states the app shows (see constants/scope.ts). */
 export async function fetchIndex(): Promise<RestaurantIndex> {
-  return scopeIndex(await fetchJson<RestaurantIndex>('/index.json'));
+  return scopeIndex(applySeverityRules(await fetchJson<RestaurantIndex>('/index.json')));
 }
 
 export function fetchRestaurant(id: string): Promise<RestaurantDetail> {

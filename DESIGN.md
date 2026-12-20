@@ -4,12 +4,12 @@ description: South Dakota restaurant health inspections on a map — free, fast,
 colors:
   inspection-green: "#15803d"
   green-deep: "#166534"
-  passing-green: "#16a34a"
+  passing-green: "#166534"
   mint: "#dcfce7"
   mint-wash: "#f0fdf4"
-  caution-amber: "#a16207"
+  caution-amber: "#854d0e"
   caution-marker: "#facc15"
-  alert-orange: "#c2410c"
+  alert-orange: "#9a3412"
   alert-marker: "#f97316"
   critical-red: "#b91c1c"
   critical-marker: "#dc2626"
@@ -118,7 +118,7 @@ The system is quiet by construction so the data can be loud. Nearly everything i
 
 ## Colors
 
-A paper-and-slate neutral field where the only saturated voices are the brand green and the five-band score ramp (all values are Tailwind-palette colors; the ramp is defined in `apps/web/src/scoring.ts` and mirrored in `apps/mobile/utils/scoring.ts`).
+A paper-and-slate neutral field where the only saturated voices are the brand green and the five-band score ramp (all values are Tailwind-palette colors; both clients use `packages/inspection/scoring.ts`).
 
 ### Primary
 - **Inspection Green** (#15803d): The color of a passed inspection. Carries the logo mark, active nav states, primary CTAs, links, focused input borders, and the top score tier (96–100). Interactive elements own it; decoration does not.
@@ -128,12 +128,12 @@ A paper-and-slate neutral field where the only saturated voices are the brand gr
 ### Secondary — the score ramp
 The five-band ramp steps dark green → light green → yellow → orange → red so adjacent bands stay distinguishable on the map. Each band has a text/accent color, a pale wash background, and a marker color:
 
-- **96–100**: text #15803d, wash #dcfce7, marker #15803d
-- **90–95** — **Passing Green** (#16a34a): wash #f0fdf4, marker #4ade80
-- **83–89** — **Caution Amber** (#a16207): wash #fef9c3, marker #facc15
-- **76–82** — **Alert Orange** (#c2410c): wash #ffedd5, marker #f97316
+- **96–100**: text #166534, wash #dcfce7, marker #15803d
+- **90–95** — **Passing Green** (#166534): wash #f0fdf4, marker #4ade80
+- **83–89** — **Caution Amber** (#854d0e): wash #fef9c3, marker #facc15
+- **76–82** — **Alert Orange** (#9a3412): wash #ffedd5, marker #f97316
 - **0–75** — **Critical Red** (#b91c1c): wash #fee2e2, marker #dc2626
-- **No score**: text/marker #94a3b8, wash #f1f5f9
+- **No score**: text #475569, wash #f1f5f9, marker #94a3b8
 
 **Critical Red** (#b91c1c) also flags critical-violation callouts; **Gold Star** (#ca8a04) marks a perfect 100 with a small star.
 
@@ -172,11 +172,15 @@ The five-band ramp steps dark green → light green → yellow → orange → re
 
 ## Layout
 
-Two spatial models. **Map surfaces** are full-bleed edge-to-edge, with floating layers anchored to edges: city search top-left, quick-view card bottom-center (min(400px, 100% − 24px)), hint toasts bottom-center, all respecting `env(safe-area-inset-bottom)`. **Content pages** are a single centered 760px column (28px/18px padding, 64px bottom).
+At 900px and above, the web map sits beside a 368px sidebar containing search, filters and restaurants in the current view. Moving the map updates the results. The List button moves keyboard focus into the sidebar. Escape returns focus to List.
+
+Below 900px, results appear in a bottom sheet. Drag the handle or activate it to switch between a compact count, a half-height list and an expanded list. Opening a restaurant keeps the map available behind a quick view. Returning from the report restores the selection, sheet and scroll position. Search suggestions temporarily replace competing controls.
+
+Content pages use a centered 760px column with 28px top padding, 18px sides and 64px bottom padding.
 
 Spacing runs a 4px-flavored rhythm used loosely: 4/8/12/16/24, with 10 and 14 as common in-between card gaps and paddings. Density is "field guide" — entries are compact (14–16px card padding, 10px list gaps) but never cramped, and every tap target keeps a 44px minimum height.
 
-One breakpoint: 560px. Below it, padding tightens, the brand word drops to 18px, and the quick-view docks nearly full-width to the bottom edge with safe-area padding. On native mobile, structure follows the platform: a bottom tab bar (Ink background, Inspection Green active tint), native stacks, and platform navigation patterns rather than the web header.
+Below 560px, padding tightens, the brand word drops to 18px, and the quick-view docks nearly full-width to the bottom edge with safe-area padding. On native mobile, structure follows the platform: a bottom tab bar (Ink background, Inspection Green active tint), native stacks, and platform navigation patterns rather than the web header.
 
 ## Elevation & Depth
 

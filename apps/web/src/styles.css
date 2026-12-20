@@ -1269,10 +1269,6 @@ button {
   .city-search {
     flex: 1 1 100%;
   }
-  /* While suggestions show, nothing else competes for the same space */
-  .map-toolbar.searching .map-actions {
-    display: none;
-  }
   .map-panel {
     max-width: none;
     max-height: min(52vh, 420px);
@@ -1936,3 +1932,96 @@ button {
   display: block;
   margin-top: 3px;
 }
+
+/* Map discovery. On wide screens the rail reserves real space so the
+   map camera and visible bounds agree with the list. */
+.map-wrap { --rail: 368px; --sheet-peek: calc(62px + env(safe-area-inset-bottom)); }
+.map-list {
+  position: absolute;
+  z-index: 5;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: var(--card);
+  max-width: none;
+  max-height: none;
+}
+.results-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.results-scroll > * { flex: none; }
+.results-scroll .mf-label { font-size: 17px; letter-spacing: -.4px; text-transform: none; color: var(--ink); }
+.results-scroll .legend-note { margin: 0; }
+.view-list { gap: 0; }
+.view-list li + li { border-top: 1px solid var(--border); }
+.view-list .sp-row { background: transparent; padding: 14px 6px; border-radius: 8px; }
+.view-list .sp-row:hover, .view-list .sp-row:focus-visible { background: var(--green-soft); }
+.view-list .sp-name { font-size: 14px; white-space: normal; overflow-wrap: anywhere; font-weight: 750; }
+.view-list .view-city, .view-critical { font-size: 12.5px; line-height: 1.4; margin-top: 4px; }
+.view-critical { font-weight: 700; color: var(--danger); }
+.view-list .sp-score { padding: 9px 5px; min-width: 42px; font-size: 16px; }
+.sheet-grip { display: none; }
+.map-wrap .map-actions { width: 100%; flex-wrap: nowrap; }
+.map-wrap .map-btn { flex: 1 1 auto; padding: 0 6px; justify-content: center; white-space: nowrap; border-radius: 24px; }
+.map-btn.open, .map-btn:hover { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+.map-wrap .city-search { flex: 1 1 100%; z-index: 2; }
+.map-wrap .cs-field { min-height: 50px; border-radius: 16px; }
+.map-wrap .cs-list { max-height: calc(100dvh - 220px); }
+.map-wrap .quickview { max-height: calc(100% - 12px); overflow: auto; z-index: 7; background: var(--card); }
+.source-notice summary { font-size: 13px; cursor: pointer; color: var(--ink); font-weight: 600; }
+.source-notice[open] summary { margin-bottom: 8px; }
+.result-card { padding: 17px; border-radius: 16px; }
+.result-card .result-name { color: var(--ink); font-size: 16px; letter-spacing: -.2px; }
+.result-card .result-addr { margin: 4px 0 6px; }
+.report .latest-summary { padding: clamp(16px, 3vw, 26px); border-radius: 20px; box-shadow: 0 6px 20px #0f172a08; }
+.report .inspection-card { border-radius: 16px; }
+@media (min-width: 900px) {
+  .map-wrap { background: var(--card); }
+  .map-container { left: var(--rail); }
+  .map-toolbar { inset: 14px auto auto 14px; width: calc(var(--rail) - 28px); gap: 12px; }
+  .map-toolbar .map-panel { max-height: calc(100dvh - 265px); box-shadow: none; }
+  .map-list { inset: 134px auto 0 0; width: var(--rail); border: none; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; }
+  .map-status { left: calc(var(--rail) + 12px); }
+  .map-wrap .quickview { left: calc(50% + var(--rail) / 2); }
+  .map-wrap .map-btn { box-shadow: none; }
+  .map-list .panel-foot button:last-child { display: none; }
+  .map-wrap.has-selection .map-status { display: none; }
+}
+@media (max-width: 899px) {
+  .map-list { inset: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: none; height: var(--sheet-peek); }
+  .sheet-half { height: 49%; }
+  .sheet-full { height: calc(100% - 128px); }
+  .sheet-peek .results-scroll, .has-selection .map-list, .map-list .mf-label { display: none; }
+  .map-wrap:has(.map-list) .map-container { bottom: var(--sheet-peek); }
+  .map-wrap:has(.map-list) .map-status { bottom: calc(var(--sheet-peek) + 40px); }
+  .map-wrap:has(.map-list) .map-status:not(.covered) {
+    clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden;
+  }
+  .map-status.covered { display: none; }
+  .sheet-grip {
+    display: flex; align-items: center; justify-content: space-between; position: relative;
+    flex: none; width: 100%; padding: 20px 18px 13px; color: var(--ink);
+    font: inherit; font-weight: 750; font-size: 15px; border: 0; background: transparent;
+    cursor: grab; touch-action: none; user-select: none; outline-offset: -4px;
+  }
+  .sheet-grip::before { content: ''; position: absolute; top: 8px; left: calc(50% - 19px); width: 38px; height: 4px; border-radius: 4px; background: var(--faint); }
+  .sheet-grip span:last-child { color: var(--green); font-size: 13px; }
+  .results-scroll { padding: 0 14px calc(20px + env(safe-area-inset-bottom)); }
+  .map-toolbar .map-panel { max-height: calc(100dvh - 265px); }
+  .map-wrap .quickview { border-radius: 22px 22px 12px 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-list { transition: height .2s ease-out; }
+  .quickview { animation: reveal-card .18s ease-out; }
+  .map-btn, .result-card, .sp-row { transition: background-color .15s, border-color .15s; }
+  @keyframes reveal-card { from { opacity: 0; translate: 0 10px; } }
+}
+.view-list .sp-row[aria-current] { background: var(--green-soft); box-shadow: inset 3px 0 var(--green); }
+.results-scroll:focus-visible { outline-offset: -4px; }
+.map-toolbar.searching .map-actions { display: none; }

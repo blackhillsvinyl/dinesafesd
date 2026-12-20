@@ -81,6 +81,9 @@ export function RestaurantCard({
             )}
           </View>
 
+          {restaurant.has_critical_violations && (
+            <Text style={{ color: '#991b1b', fontWeight: '700' }}>Critical violation on latest inspection</Text>
+          )}
           <View style={styles.subRow}>
             {restaurant.inspection_count > 0 && (
               <Text style={styles.sub}>

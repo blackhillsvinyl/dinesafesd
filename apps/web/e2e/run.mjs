@@ -501,10 +501,10 @@ async function keyboardFlow(browser) {
 
   // Panel dismissal
   await page.keyboard.press('Enter');
-  await page.waitForSelector('#map-panel-list');
+  await page.waitForFunction(() => document.activeElement?.id === 'view-results');
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('#map-panel-list'));
-  check('panels: Escape closes and restores focus to the trigger', (await describeFocus(page)).what === 'List');
+  await page.waitForFunction(() => document.activeElement?.textContent === 'List');
+  check('desktop sidebar: Escape returns focus to List', (await describeFocus(page)).what === 'List');
 
   // Reported from the live site: "social" must surface THE SOCIAL HOUSE, and a
   // long match list must say there is more instead of silently cutting off
@@ -728,7 +728,7 @@ async function contentFlows(browser) {
   await page.select('.field-row select', 'rapid city');
   await page.waitForFunction(() => new URLSearchParams(location.search).get('city') === 'rapid city');
   const cityOnly = await page.evaluate(() => ({
-    all: [...document.querySelectorAll('.result-addr')].every((a) => /Rapid City, SD$/.test(a.textContent.trim())),
+    all: [...document.querySelectorAll('.result-addr')].every((a) => /Rapid City, SD$/i.test(a.textContent.trim())),
     n: document.querySelectorAll('.result-card').length,
     status: document.querySelector('.result-count').textContent,
   }));
@@ -744,7 +744,7 @@ async function contentFlows(browser) {
   await page.waitForFunction(() => new URLSearchParams(location.search).get('score') === 't3' && /scoring 83–89 in Rapid City/.test(document.querySelector('.result-count').textContent));
   const tiered = await page.evaluate(() => ({
     scores: [...document.querySelectorAll('.score-pill')].map((p) => parseInt(p.textContent, 10)),
-    cities: [...document.querySelectorAll('.result-addr')].every((a) => /Rapid City, SD$/.test(a.textContent.trim())),
+    cities: [...document.querySelectorAll('.result-addr')].every((a) => /Rapid City, SD$/i.test(a.textContent.trim())),
     status: document.querySelector('.result-count').textContent,
   }));
   check('latest: score filter keeps only that band, within the chosen city', tiered.scores.length > 0 && tiered.scores.every((n) => n >= 83 && n <= 89) && tiered.cities, `${tiered.scores.length} cards, scores ${Math.min(...tiered.scores)}–${Math.max(...tiered.scores)}; ${tiered.status}`);
@@ -1248,12 +1248,79 @@ async function wyomingPreview(browser) {
   await phone.close();
 }
 
+async function discoveryFlow(browser) {
+  const phone = await newPage(browser, VIEWPORTS[1], 'dark');
+  await phone.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await waitForMap(phone);
+  const drag = async delta => {
+    const grip = await phone.$eval('.sheet-grip', el => {
+      const { x, y, width } = el.getBoundingClientRect();
+      return { x: Math.round(x + width / 2), y: Math.round(y + 24) };
+    });
+    await phone.touchscreen.touchStart(grip.x, grip.y);
+    await phone.touchscreen.touchMove(grip.x, grip.y + delta);
+    await phone.touchscreen.touchEnd();
+    await phone.waitForFunction(() => document.querySelector('.map-list').getAnimations().length === 0);
+  };
+  await drag(-120);
+  check('discovery: dragging up opens half sheet', !!await phone.$('.sheet-half'));
+  await phone.tap('.sheet-grip');
+  await phone.waitForSelector('.sheet-full');
+  await phone.waitForFunction(() => document.querySelector('.map-list').getAnimations().length === 0);
+  check('discovery: full sheet clears search controls', await phone.evaluate(() =>
+    document.querySelector('.map-list').getBoundingClientRect().top >= document.querySelector('.map-actions').getBoundingClientRect().bottom));
+  await axe(phone, 'expanded results sheet');
+  await phone.$eval('.results-scroll', el => { el.scrollTop = 420; });
+  await phone.waitForFunction(() => document.querySelector('.results-scroll').scrollTop >= 419);
+  const picked = await phone.evaluate(() => {
+    const el = document.querySelectorAll('.view-list button')[7];
+    el.click();
+    return el.querySelector('.sp-name').textContent;
+  });
+  await phone.waitForSelector('.qv-cta');
+  await phone.tap('.qv-cta');
+  await phone.waitForSelector('article.report');
+  await phone.goBack();
+  await phone.waitForSelector('.qv-close');
+  check('discovery: Back restores chosen restaurant', await phone.$eval('.qv-name', el => el.textContent) === picked);
+  await phone.tap('.qv-close');
+  await phone.waitForSelector('.sheet-full', { visible: true });
+  const top = await phone.$eval('.results-scroll', el => el.scrollTop);
+  check('discovery: closing preview retains scroll position', Math.abs(top - 420) <= 2, top);
+  await drag(290);
+  check('discovery: dragging down returns to map', !!await phone.$('.sheet-peek'));
+  await phone.close();
+
+  const desktop = await newPage(browser, VIEWPORTS[3], 'light');
+  await desktop.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await waitForMap(desktop);
+  check('discovery: sidebar opens alongside map', await desktop.evaluate(() =>
+    document.querySelector('.map-list').getBoundingClientRect().right <= document.querySelector('.map-container').getBoundingClientRect().left));
+  await desktop.evaluate(() => window.__map.jumpTo({ center: [-103.23, 44.08], zoom: 13 }));
+  await desktop.waitForFunction(() => document.querySelector('.view-list .view-city')?.textContent.includes('Rapid City'));
+  const visible = await desktop.evaluate(async () => {
+    const { restaurants } = await (await fetch('/data/index.json')).json();
+    const bounds = window.__map.getBounds();
+    const expected = restaurants.filter(r => r.state === 'SD'
+      && ['rooftop', 'address'].includes(r.geo_precision)
+      && r.latest_inspection_date >= '2025-01-01'
+      && bounds.contains([r.longitude, r.latitude]))
+      .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 50).map(r => r.id);
+    const listed = [...document.querySelectorAll('.view-list .sp-row')].map(row => row.dataset.restaurantId);
+    return { expected, listed };
+  });
+  check('discovery: map motion updates results', visible.expected.length > 0 &&
+    JSON.stringify(visible.expected) === JSON.stringify(visible.listed), visible.listed.length);
+  await desktop.close();
+}
+
 const ONLY = process.env.ONLY ?? '';
 const browser = await puppeteer.launch({
   headless: true,
   args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
 });
 try {
+  if (!ONLY || ONLY === 'discovery') await discoveryFlow(browser);
   if (!ONLY || ONLY === 'http') await httpChecks();
   if (!ONLY || ONLY === 'concealment') await mainSiteConcealment(browser);
   if (!ONLY || ONLY === 'wy') await wyomingPreview(browser);
