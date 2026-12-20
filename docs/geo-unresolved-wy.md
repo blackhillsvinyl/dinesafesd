@@ -102,6 +102,7 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | CONVERSE COUNTY DETENTION CENTER | 1201 Mesa DR DR | Douglas | none: no OSM place with this address or name near the town |
 | CREEKSIDE LODGE | 995 NORTH FORK HWY | Cody | none: no OSM place with this address or name near the town |
 | CROSSED SABRES RANCH | 829 NORTH FORK HWY | Cody | none: no OSM place with this address or name near the town |
+| CROWBAR BAR & GRILL | 2802 Rochelle DR | Rawlins | none: no OSM place with this address or name near the town |
 | CY Middle School | 4400 Cyclone Drive | Casper | conflict: OSM has this name at 2900 Cyclone Drive |
 | Cadillac Ranch Bar Inc | 3307 E Lincolnway | Cheyenne | none: no OSM place with this address or name near the town |
 | Caldera House | 220 Village Rd | Teton Village | none: no OSM place with this address or name near the town |
@@ -387,7 +388,6 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | SHIRLEY'S BED & BREAKFAST | 1994 HWY 34 | Wheatland | none: no OSM place with this address or name near the town |
 | SHOOTING STAR ACADEMY | 750 1/2 KANSAS AVE | Lovell | none: no OSM place with this address or name near the town |
 | SIDE SADDLE COFFEE CO., LLC | 2409 Big Horn AVE | Worland | none: no OSM place with this address or name near the town |
-| SIPS COFFEE COMPANY | 1128 12th ST | Cody | none: no OSM place with this address or name near the town |
 | SIPS COFFEE COMPANY | 212 W Birch ST | Glenrock | none: no OSM place with this address or name near the town |
 | SMART-START QUALITY CHILD CARE | 1022 N 8TH WEST | Riverton | none: no OSM place with this address or name near the town |
 | SNOCAPD | 590 S Washington ST | Afton | none: no OSM place with this address or name near the town |
