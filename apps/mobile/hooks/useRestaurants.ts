@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { buildSearchIndex, normalize, searchRestaurants } from '@dinesafe/inspection/search';
 import { latestStatus } from '@dinesafe/inspection/inspection';
 import { isVerifiedLocation } from '@dinesafe/inspection/geo';
 import { useQuery } from '@tanstack/react-query';
@@ -50,14 +52,13 @@ export function useRestaurantsNearby(latitude: number, longitude: number, radius
 }
 
 export function useSearchRestaurants(query: string) {
-  const q = query.trim().toLowerCase();
-  return useIndexDerived((restaurants) => {
-    if (q.length < 2) return [] as Restaurant[];
-    return restaurants
-      .filter((r) => r.name.toLowerCase().includes(q))
-      .sort((a, b) => (b.latest_score ?? -1) - (a.latest_score ?? -1))
-      .slice(0, 50);
-  });
+  const { data: index, isLoading, error } = useRestaurantIndex();
+  const rows = useMemo(() => index && buildSearchIndex(index.restaurants), [index]);
+  const data = useMemo(() => {
+    if (!rows) return undefined;
+    return normalize(query).length < 2 ? [] : searchRestaurants(rows, query);
+  }, [rows, query]);
+  return { data, isLoading, error };
 }
 
 export function useRestaurant(id: string) {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildSearchIndex, rankRestaurants, searchRestaurants } from '../search';
+import { buildSearchIndex, normalize, rankRestaurants, searchRestaurants } from '../search';
 import type { Restaurant } from '../../types';
 
 const place = (name: string, city: string, latest_score: number | null, address = '1 MAIN ST'): Restaurant =>
@@ -62,8 +62,66 @@ describe('search on the published data', () => {
   ).restaurants;
   const index = buildSearchIndex(all);
 
+  it('returns every published Papa Murphys location regardless of apostrophe style', () => {
+    const expected = all.filter(r => /papa murphy['’`]?s/i.test(r.name));
+    expect(expected.length).toBeGreaterThan(1);
+    const plain = rankRestaurants(index, 'Papa Murphys');
+    expect(plain).toEqual(expect.arrayContaining(expected));
+    for (const query of ["Papa Murphy's", 'Papa Murphy’s', 'Papa Murphy`s']) {
+      expect(rankRestaurants(index, query)).toEqual(plain);
+    }
+  });
+
+  it('uses the same search key after removing punctuation from every published name', () => {
+    const changed = all.filter(r => /[\p{P}\p{S}]/u.test(r.name));
+    expect(changed.length).toBeGreaterThan(0);
+    expect(changed.filter(r => normalize(r.name) !== normalize(r.name.replace(/[\p{P}\p{S}]/gu, '')))).toEqual([]);
+  });
+
+  it.each([['A&W', 'AW'], ['A & W', 'AW'], ['B.B.Q.', 'BBQ'], ['Hy-Vee', 'Hyvee'],
+    ['Hy–Vee', 'Hyvee'], ['Papa Murphy’s', 'Papa Murphys'], ['Pizza/Ranch', 'PizzaRanch']])(
+    'returns the same ordered IDs and suggestions for %s and %s', (query, plain) => {
+      const ids = (q: string) => rankRestaurants(index, q).map(r => r.id);
+      const expected = ids(plain);
+      expect(expected.length).toBeGreaterThan(0);
+      expect(ids(query)).toEqual(expected);
+      expect(searchRestaurants(index, query, 8).map(r => r.id)).toEqual(expected.slice(0, 8));
+    }
+  );
+
   it('shows THE SOCIAL HOUSE within the first eight results for "social"', () => {
     const top = rankRestaurants(index, 'social').slice(0, 8).map((r) => `${r.name}, ${r.city}`);
     expect(top).toContain('THE SOCIAL HOUSE, Rapid City');
+  });
+});
+
+describe('punctuation-independent restaurant lookup', () => {
+  const variants = ["Papa Murphy's", 'Papa Murphys', 'Papa Murphy’s', 'Papa Murphy`s', 'Papa Murphyʼs'];
+  const rows = variants.map((name, i) => place(name, 'Pierre', 90 + i));
+  const index = buildSearchIndex([...rows, place('Papa Johns', 'Pierre', 99)]);
+
+  it.each(variants)('keeps every spelling in the same order for %s', query => {
+    expect(rankRestaurants(index, query)).toEqual(rows);
+    expect(searchRestaurants(index, query, 2)).toEqual(rows.slice(0, 2));
+  });
+
+  it.each([['A&W', 'AW'], ['Hy-Vee', 'hyvee'], ['B.B.Q.', 'bbq'], ['O’Neil’s', 'oneils']])(
+    'finds %s with or without punctuation', (name, plain) => {
+      const places = [place(name, 'Pierre', 95), place(plain, 'Huron', 96)];
+      const indexed = buildSearchIndex(places);
+      for (const q of [name, plain]) expect(new Set(rankRestaurants(indexed, q))).toEqual(new Set(places));
+    }
+  );
+
+  it('ranks joined initials above fragments without joining unrelated words', () => {
+    const restaurant = place('A & W', 'Pierre', 90);
+    const fragment = place('Outlaw', 'Pierre', 92);
+    const idx = buildSearchIndex([place('Pizza World', 'Pierre', 93), fragment, restaurant]);
+    expect(rankRestaurants(idx, 'aw')).toEqual([restaurant, fragment]);
+  });
+
+  it('ignores punctuation alone and still matches a city and typo together', () => {
+    expect(rankRestaurants(index, '’.-!')).toEqual([]);
+    expect(rankRestaurants(index, 'murphsy peirre')).toEqual(rows);
   });
 });
