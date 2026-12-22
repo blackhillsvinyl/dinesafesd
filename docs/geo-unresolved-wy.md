@@ -417,6 +417,7 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | Snake River Roasting Company | 50 W Broadway St | Jackson | ambiguous: more than one place with this name in town |
 | Snake River Roasting Company | 50 W Broadway St | Jackson | ambiguous: more than one place with this name in town |
 | Snake River Roasting Company | 50 W Broadway St | Jackson | ambiguous: more than one place with this name in town |
+| Soda Springs | 330 Thelma Dr | Casper | none: no OSM place with this address or name near the town |
 | Soda Springs | 4461 W Highway St | Mills | none: no OSM place with this address or name near the town |
 | TA GUEST RANCH INC. | 28623 OLD HWY 87 | Buffalo | none: no OSM place with this address or name near the town |
 | TAMI WALDNER LLC MOBILE | 35 DOVETAIL CT | Rozet | none: no OSM place with this address or name near the town |
