@@ -389,6 +389,7 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | SHOOTING STAR ACADEMY | 750 1/2 KANSAS AVE | Lovell | none: no OSM place with this address or name near the town |
 | SIDE SADDLE COFFEE CO., LLC | 2409 Big Horn AVE | Worland | none: no OSM place with this address or name near the town |
 | SIPS COFFEE COMPANY | 212 W Birch ST | Glenrock | none: no OSM place with this address or name near the town |
+| SKI MEADOWLARK LLC | 426 US-16 | Ten Sleep | none: no OSM place with this address or name near the town |
 | SMART-START QUALITY CHILD CARE | 1022 N 8TH WEST | Riverton | none: no OSM place with this address or name near the town |
 | SNOCAPD | 590 S Washington ST | Afton | none: no OSM place with this address or name near the town |
 | SO LINCOLN TRAINING & EVENT CTR | 215 WYOMING HWY 233 | Kemmerer | none: no OSM place with this address or name near the town |
