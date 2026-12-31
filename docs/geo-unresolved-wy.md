@@ -22,6 +22,7 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | ABSAROKA RANCH LLC | PO BOX 929 | Dubois | none: no OSM place with this address or name near the town |
 | AFTON CHILD DEVELOPEMENT CENTER | 675 SOUTH WASHINGTON | Afton | none: no OSM place with this address or name near the town |
 | AKAL TRAVEL CENTER | 168 HUNT RD | Laramie | none: no OSM place with this address or name near the town |
+| ALASKAN SEAFOOD GUYS | 154 N Bent N ST | Powell | none: no OSM place with this address or name near the town |
 | ALL STAR ICE LLC | 703 Webwood RD | Riverton | none: no OSM place with this address or name near the town |
 | ALPINE 4-H CAMP | HWY #26 IDAHO | Alpine | none: no OSM place with this address or name near the town |
 | AMERICAN FRESH SUSHI | 1801 Bighorn AVE | Worland | none: no OSM place with this address or name near the town |
