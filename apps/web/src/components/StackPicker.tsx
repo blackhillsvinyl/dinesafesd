@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import AgeChip from './AgeChip';
 import ResultPill from './ResultPill';
 import type { Restaurant } from '../types';
 
@@ -54,7 +55,10 @@ export default function StackPicker({ restaurants, onPick, onClose }: Props) {
       <div className="sp-list">
         {restaurants.map((r) => (
           <button type="button" key={r.id} className="sp-row" onClick={() => onPick(r)}>
-            <span className="sp-name">{r.name}</span>
+            <span className="sp-text">
+              <span className="sp-name">{r.name}</span>
+              <AgeChip date={r.latest_inspection_date} />
+            </span>
             <ResultPill className="sp-score" score={r.latest_score} compliance={r.latest_compliance} />
           </button>
         ))}

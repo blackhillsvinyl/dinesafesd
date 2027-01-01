@@ -4,6 +4,7 @@ import { parseISO } from 'date-fns';
 import { getUniqueCategories } from '../../lib/violationCategories';
 import type { ViolationCategory } from '../../lib/violationCategories';
 import { getResultTheme, complianceLabel, isPerfectScore } from '../../utils/scoring';
+import AgeChip from '../AgeChip';
 import TrendCue from '../TrendCue';
 import type { ScorePoint, ViolationPoint, Inspection } from '../../types';
 import { inspectionFindings, findingsSentence } from '@dinesafe/inspection/inspection';
@@ -83,6 +84,7 @@ export default function RestaurantQuickView({
               violationTrend={violationTrend}
             />
           </View>
+          <AgeChip date={inspectionDate} />
         </View>
       </View>
 

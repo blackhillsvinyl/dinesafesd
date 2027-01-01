@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type maplibregl from 'maplibre-gl';
 import { buildCityList, type CityEntry } from '../components/CitySearch';
-import { isMappable, mapPlacement } from './geo';
+import { isVerifiedLocation, mapPlacement } from './geo';
 import { isFavorite, useSavedVersion } from './saved';
 import { inCoverage } from './mapView';
 import { coverageFor, scopeFeatures, type Scope } from './scope';
@@ -70,7 +70,7 @@ export function useMapData(
     // only — an unverified coordinate must never place anything on the map.
     // User filters (score / critical / category exclusions) apply on top.
     const mappable = index.restaurants
-      .filter(isMappable)
+      .filter(isVerifiedLocation)
       .filter((r) => passesMapFilters(r, filters, isFavorite));
     byId.current = new Map(index.restaurants.map((r) => [r.id, r]));
     mappableRef.current = mappable;

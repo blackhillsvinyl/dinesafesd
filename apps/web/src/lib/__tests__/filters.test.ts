@@ -97,7 +97,6 @@ describe('on the map, or not yet located', () => {
   const pinned = wyRow({ geo_precision: 'address' });
   const atTown = wyRow({ geo_precision: 'city' });
   const unknown = wyRow({ geo_precision: null });
-  const closed = wyRow({ geo_precision: 'address', latest_inspection_date: '2023-05-01' });
 
   it('says where each place stands', () => {
     expect(mapPlacement(pinned)).toBe('on-map');
@@ -105,13 +104,11 @@ describe('on the map, or not yet located', () => {
     expect(mapPlacement(atTown)).toBe('not-located');
     expect(mapPlacement(unknown)).toBe('not-located');
     expect(mapPlacement(row({ geo_precision: 'street' }))).toBe('not-located');
-    expect(mapPlacement(closed)).toBe('off-map');
   });
 
   it('labels each in plain words', () => {
     expect(PLACEMENT_LABEL['on-map']).toBe('On the map');
     expect(PLACEMENT_LABEL['not-located']).toBe('Not on the map yet');
-    expect(PLACEMENT_LABEL['off-map']).toBe('Not on the map: no recent inspection');
   });
 
   it('filters to places on the map or not yet located', () => {
@@ -119,11 +116,9 @@ describe('on the map, or not yet located', () => {
     expect(matchesPlacement(atTown, 'all')).toBe(true);
     expect(matchesPlacement(pinned, 'on-map')).toBe(true);
     expect(matchesPlacement(atTown, 'on-map')).toBe(false);
-    expect(matchesPlacement(closed, 'on-map')).toBe(false);
     expect(matchesPlacement(atTown, 'not-located')).toBe(true);
     expect(matchesPlacement(unknown, 'not-located')).toBe(true);
     expect(matchesPlacement(pinned, 'not-located')).toBe(false);
-    expect(matchesPlacement(closed, 'not-located')).toBe(false);
   });
 
   it('reads the filter from a URL value, ignoring anything else', () => {

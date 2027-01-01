@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { AGE_NOTE, inspectionAge } from '@dinesafe/inspection/age';
+import AgeChip from './AgeChip';
 import ResultPill from './ResultPill';
 import { COMPLIANCE_LABEL, COMPLIANCE_NOTE, publishedResult, resultTheme } from '../lib/compliance';
 import {
@@ -114,6 +116,11 @@ export default function RestaurantReport({ restaurant: r, dataUpdatedAt, actions
         {latest ? (
           <>
             <p className="latest-date">{longDate(latest.date)}</p>
+            {inspectionAge(latest.date) && (
+              <p className="detail-note">
+                <AgeChip date={latest.date} /> {AGE_NOTE}
+              </p>
+            )}
             <div className="detail-score">
               <div
                 className={`score-badge-lg${headline.kind === 'compliance' ? ' is-compliance' : ''}`}

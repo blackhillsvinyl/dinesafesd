@@ -6,6 +6,7 @@ import { latestStatus, latestStatusLabel } from '../lib/inspection';
 import { restaurantPath } from '../lib/meta';
 import TrendCue from './TrendCue';
 import ResultPill from './ResultPill';
+import AgeChip from './AgeChip';
 import PlaceTag from './PlaceTag';
 import { mapPlacement } from '../lib/geo';
 import type { Restaurant } from '../types';
@@ -52,6 +53,7 @@ export default function ResultCard({ restaurant: r, chips = false, date = false,
             </span>
           )}
         </div>
+        <AgeChip date={r.latest_inspection_date} />
         {placement && <PlaceTag placement={mapPlacement(r)} />}
         {chips && r.violation_categories.length > 0 && (
           <div className="result-chips">

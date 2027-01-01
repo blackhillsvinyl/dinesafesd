@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import type { Restaurant, RestaurantWithDistance } from '../../types';
 import { getResultTheme, complianceLabel, isPerfectScore } from '../../utils/scoring';
+import AgeChip from '../AgeChip';
 import TrendCue from '../TrendCue';
 
 interface RestaurantCardProps {
@@ -81,6 +82,7 @@ export function RestaurantCard({
             )}
           </View>
 
+          <AgeChip date={restaurant.latest_inspection_date} />
           {restaurant.has_critical_violations && (
             <Text style={{ color: '#991b1b', fontWeight: '700' }}>Critical violation on latest inspection</Text>
           )}

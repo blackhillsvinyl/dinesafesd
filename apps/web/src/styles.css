@@ -1933,6 +1933,26 @@ button {
   margin-top: 3px;
 }
 
+/* 12/18/24+ months since the last inspection. Neutral on purpose: color
+   belongs to results, and an old date is not a bad one. */
+.age-chip {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--body);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.legend-dot.overdue {
+  border-width: 3px;
+  box-shadow: none;
+}
+
 /* Map discovery. On wide screens the rail reserves real space so the
    map camera and visible bounds agree with the list. */
 .map-wrap { --rail: 368px; --sheet-peek: calc(62px + env(safe-area-inset-bottom)); }

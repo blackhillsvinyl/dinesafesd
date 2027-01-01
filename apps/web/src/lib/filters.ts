@@ -92,7 +92,7 @@ export function parsePlacementFilter(value: string | null | undefined): Placemen
 }
 
 export function matchesPlacement(
-  r: Pick<Restaurant, 'geo_precision' | 'latest_inspection_date'>,
+  r: Pick<Restaurant, 'geo_precision'>,
   f: PlacementFilter
 ): boolean {
   return f === 'all' || mapPlacement(r) === f;

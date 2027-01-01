@@ -1,4 +1,5 @@
-import { isMappable } from '@dinesafe/inspection/geo';
+import { inspectionAge } from '@dinesafe/inspection/age';
+import { isVerifiedLocation } from '@dinesafe/inspection/geo';
 import { useState, useRef, useCallback, useEffect, Component, type ReactNode } from 'react';
 import {
   StyleSheet,
@@ -135,11 +136,10 @@ export default function MapScreen() {
   // Limit markers on map for performance — show all in the list
   // Limit markers based on zoom level to prevent overlap
   const markerLimit = zoomLevel >= 14 ? 200 : zoomLevel >= 12 ? 100 : zoomLevel >= 10 ? 50 : 25;
-  // Only verified locations get a pin — unverified coordinates stay list-
-  // only, and places with no inspection since before 2025 may be closed
+  // Only verified locations get a pin — unverified coordinates stay list-only
   const mapMarkers =
     displayed
-      ?.filter(isMappable)
+      ?.filter(isVerifiedLocation)
       .slice(0, markerLimit) ?? [];
 
   useEffect(() => {
@@ -223,7 +223,7 @@ export default function MapScreen() {
   }, []);
 
   const handleShowOnMap = useCallback((r: Restaurant) => {
-    if (isMappable(r)) {
+    if (isVerifiedLocation(r)) {
       isAnimatingRef.current = true;
       cameraRef.current?.setCamera({
         centerCoordinate: [r.longitude, r.latitude],
@@ -288,7 +288,7 @@ export default function MapScreen() {
       <RestaurantCard
         restaurant={item}
         onPress={() => handleDetails(item)}
-        onShowOnMap={isMappable(item) ? () => handleShowOnMap(item) : undefined}
+        onShowOnMap={isVerifiedLocation(item) ? () => handleShowOnMap(item) : undefined}
       />
     ),
     [handleDetails, handleShowOnMap]
@@ -340,6 +340,7 @@ export default function MapScreen() {
                 style={[
                   styles.pin,
                   { backgroundColor: getResultTheme(r.latest_score ?? null, r.latest_compliance).markerColor },
+                  inspectionAge(r.latest_inspection_date) !== null && styles.pinOverdue,
                   selectedRestaurant?.id === r.id && styles.pinActive,
                 ]}
               >
@@ -593,6 +594,8 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     elevation: 4,
   },
+  // 12+ months since the last inspection; the fill keeps the result color
+  pinOverdue: { borderColor: '#64748b', borderWidth: 3 },
   pinActive: {
     transform: [{ scale: 1.3 }],
     borderColor: '#fff',

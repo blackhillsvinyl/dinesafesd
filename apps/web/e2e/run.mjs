@@ -182,9 +182,9 @@ async function layoutChecks(browser, vp, theme) {
     rows: document.querySelectorAll('#map-panel-legend .legend-list li').length,
     text: document.querySelector('#map-panel-legend')?.textContent ?? '',
   }));
-  // Six score rows; Wyoming's published results stay off the main site
+  // Six score rows and the 12+ months outline; Wyoming's published results stay off the main site
   check(`legend: score bands and ring explanation, no Wyoming rows (${tag})`,
-    legend.rows === 6 && /Rings/.test(legend.text) && !/compliance/i.test(legend.text) && !/Wyoming/.test(legend.text), `${legend.rows} rows`);
+    legend.rows === 7 && /12\+ months/.test(legend.text) && /Rings/.test(legend.text) && !/compliance/i.test(legend.text) && !/Wyoming/.test(legend.text), `${legend.rows} rows`);
   await shot(page, `home-legend-${vp.name}-${theme}`);
   await axe(page, `home with legend (${tag})`);
 
@@ -1013,13 +1013,12 @@ async function locationStart(browser) {
 async function expectedCounts() {
   const index = await (await fetch(`${BASE}/data/index.json`)).json();
   const verified = (r) => r.geo_precision === 'rooftop' || r.geo_precision === 'address';
-  const mappable = (r) => verified(r) && (r.latest_inspection_date ?? '') >= '2025-01-01';
   const wyBox = ([lng, lat]) => lng >= -111.06 && lng <= -104.05 && lat >= 40.99 && lat <= 45.01;
   const sd = index.restaurants.filter((r) => r.state !== 'WY');
   const wy = index.restaurants.filter((r) => r.state === 'WY');
   return {
-    sdOnMap: sd.filter(mappable).length,
-    wyOnMap: wy.filter(mappable).length,
+    sdOnMap: sd.filter(verified).length,
+    wyOnMap: wy.filter(verified).length,
     wyUnlocated: wy.filter((r) => !verified(r) && wyBox([r.longitude, r.latitude])).length,
     unlocatedSample: wy.find((r) => r.id === WY_UNLOCATED),
   };
@@ -1116,7 +1115,7 @@ async function wyomingPreview(browser) {
   });
   await page.waitForSelector('#map-panel-legend');
   const legend = await page.evaluate(() => ({ rows: document.querySelectorAll('#map-panel-legend .legend-list li').length, text: document.querySelector('#map-panel-legend').textContent }));
-  check('/wy: legend has the Wyoming published-result rows', legend.rows === 8 && /In compliance/.test(legend.text) && /Out of compliance/.test(legend.text), `${legend.rows} rows`);
+  check('/wy: legend has the Wyoming published-result rows', legend.rows === 9 && /In compliance/.test(legend.text) && /Out of compliance/.test(legend.text), `${legend.rows} rows`);
   await page.evaluate(() => [...document.querySelectorAll('.map-btn')].find((b) => /^Filters/.test(b.textContent.trim())).click());
   await page.waitForSelector('#map-panel-filters');
   await page.evaluate(() => [...document.querySelectorAll('#map-panel-filters .filter-chip')].find((c) => c.textContent.trim() === '95+').click());
@@ -1303,7 +1302,6 @@ async function discoveryFlow(browser) {
     const bounds = window.__map.getBounds();
     const expected = restaurants.filter(r => r.state === 'SD'
       && ['rooftop', 'address'].includes(r.geo_precision)
-      && r.latest_inspection_date >= '2025-01-01'
       && bounds.contains([r.longitude, r.latitude]))
       .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 50).map(r => r.id);
     const listed = [...document.querySelectorAll('.view-list .sp-row')].map(row => row.dataset.restaurantId);

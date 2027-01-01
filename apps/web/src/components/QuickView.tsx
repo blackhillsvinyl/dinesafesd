@@ -6,7 +6,7 @@ import { categoryVisual } from '../violationCategories';
 import TrendCue from './TrendCue';
 import SaveButtons from './SaveButtons';
 import { locationReportMailto } from '../lib/report';
-import { possiblyClosed } from '../lib/geo';
+import AgeChip from './AgeChip';
 import { latestStatus, latestStatusLabel } from '../lib/inspection';
 import { restaurantPath } from '../lib/meta';
 import type { Restaurant } from '../types';
@@ -93,6 +93,7 @@ export default function QuickView({ restaurant: r, onClose }: Props) {
               violationHistory={r.violation_history}
             />
           </div>
+          <AgeChip date={r.latest_inspection_date} />
         </div>
       </div>
 
@@ -125,12 +126,6 @@ export default function QuickView({ restaurant: r, onClose }: Props) {
         )
       )}
 
-      {possiblyClosed(r) && (
-        <div className="qv-approx">
-          No inspection since {r.latest_inspection_date?.slice(0, 4) ?? '2024'} — this place may
-          have closed, so it isn&apos;t shown on the map
-        </div>
-      )}
       {r.geo_precision !== 'rooftop' && r.geo_precision !== 'address' && (
         <div className="qv-approx">Not shown on the map yet — we haven&apos;t verified this exact location</div>
       )}

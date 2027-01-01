@@ -2,7 +2,9 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { Link, useNavigate } from 'react-router-dom';
 import { buildSearchIndex, cityKey, rankRestaurants, normalize } from '../lib/search';
 import { resultTheme, rowResult } from '../lib/compliance';
+import { ageLabel, inspectionAge } from '@dinesafe/inspection/age';
 import { PLACEMENT_LABEL, mapPlacement } from '../lib/geo';
+import { OVERDUE_OUTLINE } from '../lib/mapFeatures';
 import type { Restaurant } from '../types';
 
 export interface CityEntry {
@@ -319,7 +321,9 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
         hidden={!showList || options.length === 0}
       >
         {showList &&
-          options.map((o, i) => (
+          options.map((o, i) => {
+            const age = o.kind === 'restaurant' ? inspectionAge(o.restaurant.latest_inspection_date) : null;
+            return (
             <li
               key={o.id}
               id={optionId(i)}
@@ -334,13 +338,21 @@ const CitySearch = forwardRef<CitySearchHandle, Props>(function CitySearch(
                 <span
                   className="cs-dot"
                   aria-hidden="true"
-                  style={{ background: resultTheme(rowResult(o.restaurant)).markerColor }}
+                  style={{
+                    background: resultTheme(rowResult(o.restaurant)).markerColor,
+                    // same outline as the map dot; words don't fit beside a name on a phone
+                    ...(age && { borderColor: OVERDUE_OUTLINE }),
+                  }}
                 />
               )}
               <span className="cs-name">{o.label}</span>
-              <span className="cs-count">{o.detail}</span>
+              <span className="cs-count">
+                {o.detail}
+                {age && <span className="sr-only">, {ageLabel(age)}</span>}
+              </span>
             </li>
-          ))}
+            );
+          })}
       </ul>
       {noMatches && (
         <div className="cs-list cs-empty">

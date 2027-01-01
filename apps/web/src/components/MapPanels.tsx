@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { SCORE_BANDS, NO_SCORE_THEME, COMPLIANCE_THEMES } from '../scoring';
 import { COMPLIANCE_LABEL } from '../lib/compliance';
+import { OVERDUE_OUTLINE } from '../lib/mapFeatures';
 import { CATEGORY_VISUALS } from '../violationCategories';
 import { favoriteCount } from '../lib/saved';
 import { criticalFilterNote } from '../lib/inspection';
@@ -135,6 +136,13 @@ export default function MapPanels({ panel, features, filters, setFilters, filter
             <li>
               <span className="legend-dot" style={{ background: NO_SCORE_THEME.markerColor }} />
               No score published
+            </li>
+          </ul>
+          <div className="mf-label">Time since last inspection</div>
+          <ul className="legend-list">
+            <li>
+              <span className="legend-dot overdue" style={{ borderColor: OVERDUE_OUTLINE }} />
+              Dark outline: 12+ months
             </li>
           </ul>
           {features.showsWyoming && (

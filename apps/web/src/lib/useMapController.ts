@@ -6,7 +6,7 @@ import type { Restaurant, RestaurantIndex } from '../types';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { RESULT_TIER_COLORS } from './compliance';
-import { dotLabel, tierCounts } from './mapFeatures';
+import { OVERDUE_OUTLINE, dotLabel, tierCounts } from './mapFeatures';
 import { useEffectiveDark } from './theme';
 import { locationStartCamera, shouldStartAtLocation } from './mapView';
 import type { LocationPermission } from './mapView';
@@ -270,8 +270,10 @@ export function useMapController(
         paint: {
           'circle-color': ['get', 'color'],
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 4, 6, 5, 12, 6, 17, 9],
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 2,
+          // Dark outline: 12+ months since the last inspection. The fill keeps
+          // the result color; fading it would read as a different score band.
+          'circle-stroke-color': ['case', ['get', 'overdue'], OVERDUE_OUTLINE, '#ffffff'],
+          'circle-stroke-width': ['case', ['get', 'overdue'], 3, 2],
         },
       });
       // Names once zoomed in enough for points to separate — no need to tap

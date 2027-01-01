@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { Restaurant } from '../types';
 import { mapPlacement } from '../lib/geo';
 import { matchesPlacement, PLACEMENT_FILTERS, type PlacementFilter } from '../lib/filters';
+import AgeChip from './AgeChip';
 import PlaceTag from './PlaceTag';
 import ResultPill from './ResultPill';
 
@@ -144,6 +145,7 @@ export default function MapResults({
                     <span className="sp-name">{r.name}</span>
                     <span className="view-city">{r.address} · {r.city}, {r.state}</span>
                     {r.has_critical_violations && <span className="view-critical">Critical violation recorded</span>}
+                    <AgeChip date={r.latest_inspection_date} />
                     {listsUnlocated && <PlaceTag placement={where} />}
                   </span>
                   <ResultPill className="sp-score" score={r.latest_score} compliance={r.latest_compliance} />

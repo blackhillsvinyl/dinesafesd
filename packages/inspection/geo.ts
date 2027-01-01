@@ -10,36 +10,14 @@ export function isVerifiedLocation(r: Pick<Restaurant, 'geo_precision'>): boolea
   return r.geo_precision === 'rooftop' || r.geo_precision === 'address';
 }
 
-// The state inspects roughly annually, so a place with no inspection since
-// before this date has likely closed. Bump forward each year.
-export const POSSIBLY_CLOSED_BEFORE = '2025-01-01';
+/** Where a place stands relative to the map: pinned, or not yet located. */
+export type MapPlacement = 'on-map' | 'not-located';
 
-export function possiblyClosed(r: Pick<Restaurant, 'latest_inspection_date'>): boolean {
-  return (r.latest_inspection_date ?? '') < POSSIBLY_CLOSED_BEFORE;
-}
-
-/** Gets a pin on the map: location verified AND plausibly still open. */
-export function isMappable(
-  r: Pick<Restaurant, 'geo_precision' | 'latest_inspection_date'>
-): boolean {
-  return isVerifiedLocation(r) && !possiblyClosed(r);
-}
-
-/**
- * Where a place stands relative to the map: pinned, not yet located (no
- * verified coordinates), or located but left off because it may have closed.
- */
-export type MapPlacement = 'on-map' | 'not-located' | 'off-map';
-
-export function mapPlacement(
-  r: Pick<Restaurant, 'geo_precision' | 'latest_inspection_date'>
-): MapPlacement {
-  if (!isVerifiedLocation(r)) return 'not-located';
-  return possiblyClosed(r) ? 'off-map' : 'on-map';
+export function mapPlacement(r: Pick<Restaurant, 'geo_precision'>): MapPlacement {
+  return isVerifiedLocation(r) ? 'on-map' : 'not-located';
 }
 
 export const PLACEMENT_LABEL: Record<MapPlacement, string> = {
   'on-map': 'On the map',
   'not-located': 'Not on the map yet',
-  'off-map': 'Not on the map: no recent inspection',
 };

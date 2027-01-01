@@ -1,3 +1,5 @@
+import { AGE_NOTE, inspectionAge } from '@dinesafe/inspection/age';
+import AgeChip from '../../components/AgeChip';
 import { severityLabel, publishedSeverity } from '@dinesafe/inspection/inspection';
 import { useCallback } from 'react';
 import {
@@ -193,6 +195,12 @@ export default function RestaurantDetailScreen() {
             Last inspected{' '}
             {format(parseISO(restaurant.latest_inspection_date), 'MMMM d, yyyy')}
           </Text>
+        )}
+        {inspectionAge(restaurant.latest_inspection_date) && (
+          <View style={{ alignItems: 'center' }}>
+            <AgeChip date={restaurant.latest_inspection_date} />
+            <Text style={[styles.lastInspection, { textAlign: 'center' }]}>{AGE_NOTE}</Text>
+          </View>
         )}
         {restaurant.average_score && (
           <Text style={styles.avgScore}>
