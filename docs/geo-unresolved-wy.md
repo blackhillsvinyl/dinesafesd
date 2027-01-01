@@ -22,6 +22,7 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | ABSAROKA RANCH LLC | PO BOX 929 | Dubois | none: no OSM place with this address or name near the town |
 | AFTON CHILD DEVELOPEMENT CENTER | 675 SOUTH WASHINGTON | Afton | none: no OSM place with this address or name near the town |
 | AKAL TRAVEL CENTER | 168 HUNT RD | Laramie | none: no OSM place with this address or name near the town |
+| ALASKAN SEAFOOD GUYS | 154 N Bent N ST | Powell | none: no OSM place with this address or name near the town |
 | ALL STAR ICE LLC | 703 Webwood RD | Riverton | none: no OSM place with this address or name near the town |
 | ALPINE 4-H CAMP | HWY #26 IDAHO | Alpine | none: no OSM place with this address or name near the town |
 | AMERICAN FRESH SUSHI | 1801 Bighorn AVE | Worland | none: no OSM place with this address or name near the town |
@@ -389,6 +390,7 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | SHOOTING STAR ACADEMY | 750 1/2 KANSAS AVE | Lovell | none: no OSM place with this address or name near the town |
 | SIDE SADDLE COFFEE CO., LLC | 2409 Big Horn AVE | Worland | none: no OSM place with this address or name near the town |
 | SIPS COFFEE COMPANY | 212 W Birch ST | Glenrock | none: no OSM place with this address or name near the town |
+| SKI MEADOWLARK LLC | 426 US-16 | Ten Sleep | none: no OSM place with this address or name near the town |
 | SMART-START QUALITY CHILD CARE | 1022 N 8TH WEST | Riverton | none: no OSM place with this address or name near the town |
 | SNOCAPD | 590 S Washington ST | Afton | none: no OSM place with this address or name near the town |
 | SO LINCOLN TRAINING & EVENT CTR | 215 WYOMING HWY 233 | Kemmerer | none: no OSM place with this address or name near the town |
@@ -417,6 +419,7 @@ Written by `npm run verify:wy-osm` (after `verify:wy-parcels`). These stay at th
 | Snake River Roasting Company | 50 W Broadway St | Jackson | ambiguous: more than one place with this name in town |
 | Snake River Roasting Company | 50 W Broadway St | Jackson | ambiguous: more than one place with this name in town |
 | Snake River Roasting Company | 50 W Broadway St | Jackson | ambiguous: more than one place with this name in town |
+| Soda Springs | 330 Thelma Dr | Casper | none: no OSM place with this address or name near the town |
 | Soda Springs | 4461 W Highway St | Mills | none: no OSM place with this address or name near the town |
 | TA GUEST RANCH INC. | 28623 OLD HWY 87 | Buffalo | none: no OSM place with this address or name near the town |
 | TAMI WALDNER LLC MOBILE | 35 DOVETAIL CT | Rozet | none: no OSM place with this address or name near the town |
